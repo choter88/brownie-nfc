@@ -12,6 +12,8 @@ export type Bindings = Omit<Env, "ENV" | "TAG_MASTER_V0" | "ADMIN_TOKEN"> & {
   TAG_LINK_BASE?: string;
   TAG_MASTER_V0?: string;
   ADMIN_TOKEN?: string;
+  /** Sends email in demo and production. Not needed locally, where emails are printed instead. */
+  RESEND_API_KEY?: string;
 };
 
 /** Test keys and the simulator exist only here. Any other value, including a missing or mistyped one, counts as production. */
