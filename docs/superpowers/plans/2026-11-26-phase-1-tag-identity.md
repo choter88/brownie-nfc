@@ -2182,10 +2182,10 @@ Expected: prints the demo's address, in the form `https://tap-demo.<account-name
 
 - [ ] **Step 6: Set the demo's secrets (founder, in their own terminal)**
 
-The test master, created and stored without being displayed:
+The test master, created and stored without being displayed. The `$(...)` drops the newline `openssl` prints, and `printf '%s'` adds none, so the stored secret is exactly 64 hex characters:
 
 ```bash
-openssl rand -hex 32 | npx wrangler secret put TAG_MASTER_V0 --env demo
+printf '%s' "$(openssl rand -hex 32)" | npx wrangler secret put TAG_MASTER_V0 --env demo
 ```
 
 The admin token. This one the founder needs to know, so it is printed once. Save it in a password manager, then paste it when Wrangler asks:
