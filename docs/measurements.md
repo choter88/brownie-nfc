@@ -51,3 +51,18 @@ The plan's rule is to stay on the free plan if the median is under 5 ms and no r
 - The first open of a tap link showed "Verified tap. Counter 1."
 - Going back and opening the link again showed "Verified tap. Counter 2." The log shows the browser sent the simulator's Tap form a second time on Back, which made a new, valid tap. The simulator page is marked not to be stored, so the browser could not show its saved copy and resubmitted the form. The server behaved correctly. The check in plan Task 10 Step 7 assumed Back would show the same link.
 - Replay rejection was confirmed on the iPhone instead: the same code scanned again was refused each time.
+
+### After the simulator fix (commit 1cfe04d)
+
+The Tap button now records one read and redirects to a page for that link, so Back no longer resubmits it. Rechecked the same evening on a computer, with the recorder running:
+
+- One press of Tap, then its link page.
+- First open: accepted, "Verified tap. Counter 1."
+- Back returned to the link page without a new tap.
+- Second open: refused by the server as stale. The page still showed "Verified tap. Counter 1." because the browser keeps the pass from the first tap for 30 minutes, as spec section 5.7 intends. The counter staying at 1 is the sign the repeat was refused.
+
+The QR drawing now happens on the link page: 12 and 15 ms of processor time in this check.
+
+### Open question for Phase 2
+
+On the iPhone, the second scan of a camera QR code showed "Not verified", so that browser did not have the pass from the first scan. On a computer, the pass was kept. Phase 2 relies on the pass surviving sign-in after a tap, so check whether links opened from the iPhone camera, and later from a real NFC tap, keep the same browser storage between opens.
