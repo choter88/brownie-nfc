@@ -36,6 +36,30 @@ Phase 1 plan: [2026-11-26-phase-1-tag-identity.md](2026-11-26-phase-1-tag-identi
 
 The phases run in order. Phase 2 needs the tap passes from Phase 1. Phase 3 needs the records and sign-in from Phase 2. Phase 4 adds AI to screens that already work by typing, which is why AI comes last: every flow has a working manual path before AI is added on top.
 
+## Phase 1 status
+
+Done on 2026-11-26 and merged into `main`. The demo runs at https://tap-demo.peter-hyung-cho.workers.dev, and results are in [docs/measurements.md](../../measurements.md).
+
+## Notes carried into Phase 2
+
+These came out of Phase 1's reviews and live checks. The Phase 2 plan should settle each one or say why it waits.
+
+- **One tap pass per browser.** Tapping a second system replaces the first pass. Check this suits a tech servicing two systems in one visit.
+- **The iPhone camera did not keep the pass between scans.** The "tap, then sign in" flow relies on the pass surviving, so check camera links, and later real NFC taps, before relying on it. Details are in the measurements file.
+- **`tags.thing_id` has no foreign key.** SQLite cannot add one later without rebuilding the table, so decide in Phase 2's first migration.
+- **Cookie settings are written twice,** for the tap pass and the simulator. The sign-in cookie would be a third copy, so share one helper.
+- **`src/env.ts` repeats the `Env` type that `wrangler types` generates.** The two will drift as file storage and new secrets are added.
+- **The error page passes every framework error through unchanged, server errors included.** Limit that to errors below 500.
+- **A rejected cross-site form shows the plain text "Forbidden".** Give it a plain-words page when the first real form arrives.
+- **Expired tap passes are never deleted.** Add a cleanup when convenient.
+- **The temporary `/setup` page says "not active" for an active tag.** Phase 2 replaces it.
+- **Processor time on the free plan.** The simulator's link page uses 12 to 25 ms after a pause, against a 10 ms limit. Re-measure before the first provider meeting.
+
+## Notes carried into Stage 1
+
+- Confirm against the NXP datasheet that a chip's first read uses counter 1. The code rejects counter 0.
+- Phone checks still to do: the borrowed Android phone, and recording the iPhone's iOS version.
+
 ## What happens after Stage 0
 
 Not planned here. The spec lists the specs that follow, starting with what the pilot needs: a second provider logging on an existing tag, anonymized history, provider signup and swapping the service button.
