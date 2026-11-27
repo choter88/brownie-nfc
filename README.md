@@ -24,3 +24,13 @@ printf 'TAG_MASTER_V0=%s\nADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl
 ```
 
 `ADMIN_TOKEN` unlocks the tag simulator at `/sim`. Open `.dev.vars` in an editor to read it.
+
+## Local database tables
+
+Before the first `npm run dev`, create the local tables:
+
+```bash
+npx wrangler d1 migrations apply DB --local
+```
+
+Run the same command again whenever a new file appears in `migrations/`. Without it, the first tap fails with "no such table".
