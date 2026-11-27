@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setUpTag } from "../src/records/setup";
+import { listKinds } from "../src/records/things";
 import { getTag } from "../src/tags/registry";
 import { simulateTap } from "../src/tags/simulator";
 import { BASE, Browser, codeSentTo, signedInAs } from "./browser";
@@ -246,5 +248,35 @@ describe("tap, then sign in (spec sections 5.7 and 8.1)", () => {
     const signedIn = await browser.post("/signin/code", { email: tech.email, code: codeSentTo(logSpy, tech.email), next });
     expect(signedIn.headers.get("location")).toBe(next);
     expect(await (await browser.get(next)).text()).toContain("Set up this tag");
+  });
+});
+
+describe("setUpTag (spec section 8.2, step 6)", () => {
+  it("writes nothing the second time for the same tag, even when called directly", async () => {
+    const providerId = await addProvider();
+    const tech = await addPerson({ id: providerId, role: "tech" });
+    const uid = await addBlankTag();
+    const [kind] = await listKinds(env.DB);
+    const me = { personId: tech.id, email: tech.email, name: "Test person", providerId };
+    const now = Date.now();
+    const pass = { tag_uid: uid, counter: 1, created_at: now, expires_at: now + 60_000 };
+    const setUp = async () =>
+      setUpTag(env.DB, {
+        uid,
+        me,
+        providerId,
+        pass,
+        kind,
+        details: {},
+        unitPhotoId: await addPhoto(tech.id),
+        labelPhotoId: null,
+        place: { label: "Second press" },
+      });
+
+    expect(await setUp()).toMatch(/^[0-9a-f-]{36}$/);
+    const tables = ["places", "things", "grants", "logs"];
+    const before = await Promise.all(tables.map(count));
+    expect(await setUp()).toBeNull();
+    expect(await Promise.all(tables.map(count))).toEqual(before);
   });
 });
