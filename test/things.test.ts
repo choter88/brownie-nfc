@@ -83,6 +83,12 @@ describe("logsFor (spec section 7)", () => {
     const { thing } = await thingWithTwoProviders();
     expect(await logsFor(env.DB, thing.id, accessFor(null, { thing }, null))).toEqual([]);
   });
+
+  it("shows nothing to a provider view that does not name its provider", async () => {
+    const { thing, techId, providerId } = await thingWithTwoProviders();
+    const access = accessFor({ personId: techId, providerId }, { thing }, null);
+    expect(await logsFor(env.DB, thing.id, { ...access, providerId: null })).toEqual([]);
+  });
 });
 
 describe("recentPlaces (spec section 8.2, step 5)", () => {

@@ -2944,6 +2944,8 @@ git commit -m "Add the access rules with one test per row of the spec's table"
 
 ### Task 8: Reading records
 
+Change recorded during execution (2026-11-26): the task review found that a provider view without its provider would see every provider's entries, because no provider means "everything" for the owner. `logsFor` now returns nothing in that case, and a test covers it.
+
 **Files:**
 - Create: `src/records/things.ts`, `test/things.test.ts`
 
@@ -3038,6 +3040,12 @@ describe("logsFor (spec section 7)", () => {
   it("shows a stranger nothing", async () => {
     const { thing } = await thingWithTwoProviders();
     expect(await logsFor(env.DB, thing.id, accessFor(null, { thing }, null))).toEqual([]);
+  });
+
+  it("shows nothing to a provider view that does not name its provider", async () => {
+    const { thing, techId, providerId } = await thingWithTwoProviders();
+    const access = accessFor({ personId: techId, providerId }, { thing }, null);
+    expect(await logsFor(env.DB, thing.id, { ...access, providerId: null })).toEqual([]);
   });
 });
 
@@ -3155,6 +3163,8 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
  */
 export async function logsFor(db: D1Database, thingId: string, access: Access): Promise<LogEntry[]> {
   if (access.view !== "owner" && access.view !== "provider") return [];
+  // The owner sees every entry, so a provider view must name its provider or see nothing.
+  if (access.view === "provider" && !access.providerId) return [];
   const { results } = await db
     .prepare(
       `SELECT l.id, l.type, l.raw_note, l.card, l.photo_ids, l.verified_on_site, l.created_at, pr.name AS provider_name
@@ -3197,7 +3207,7 @@ export async function recentPlaces(db: D1Database, personId: string): Promise<Re
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 168 tests, including 9 in `test/things.test.ts`.
+Expected: PASS, 168 tests, including 10 in `test/things.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.

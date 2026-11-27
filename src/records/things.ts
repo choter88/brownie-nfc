@@ -81,6 +81,8 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
  */
 export async function logsFor(db: D1Database, thingId: string, access: Access): Promise<LogEntry[]> {
   if (access.view !== "owner" && access.view !== "provider") return [];
+  // The owner sees every entry, so a provider view must name its provider or see nothing.
+  if (access.view === "provider" && !access.providerId) return [];
   const { results } = await db
     .prepare(
       `SELECT l.id, l.type, l.raw_note, l.card, l.photo_ids, l.verified_on_site, l.created_at, pr.name AS provider_name
