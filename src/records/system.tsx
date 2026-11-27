@@ -1,0 +1,333 @@
+// The system page and scene 2, the visit log (spec sections 8.3 and 9), without AI. The tech's note
+// becomes a card the tech can edit, then confirms. Phase 4 adds the note-to-card AI step.
+
+import { Hono } from "hono";
+import type { Context } from "hono";
+import { accessFor, type Access } from "../access";
+import type { AppEnv } from "../env";
+import { formatDate, viewerTimeZone } from "../pages/format";
+import { APP_NAME, Layout } from "../pages/layout";
+import { PhotoInput } from "../pages/photo-input";
+import { signInLink } from "../signin/routes";
+import { signedIn, type SignedIn } from "../signin/session";
+import { readTapPass } from "../tags/pass";
+import { isOwnUnusedPhoto } from "./photos";
+import { getThing, logsFor, type LogEntry, type ThingRecord, type VisitCard } from "./things";
+
+export const systemRoutes = new Hono<AppEnv>();
+
+const MAX_NOTE = 4000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The card a note becomes. Phase 4 puts the note-to-card AI call here, and this stays as its
+ * fallback for when AI is slow, down or over its daily cap (spec section 8.3, step 5).
+ */
+export function draftCard(note: string): VisitCard {
+  return { summary: note, work_done: [], parts: [], follow_up: "" };
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const lines = (value: unknown) =>
+  text(value)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+function VerifiedLine(props: { access: Access }) {
+  return props.access.verifiedOnSite ? (
+    <p class="ok">Verified on site.</p>
+  ) : (
+    <p class="warn">Not verified on site. Tap the tag to mark this visit verified.</p>
+  );
+}
+
+function MinimalCard(props: { thing: ThingRecord; me: SignedIn | null }) {
+  const { thing } = props;
+  return (
+    <Layout title={thing.name}>
+      <img class="unit" src={`/photo/${thing.unit_photo_id}`} alt={`The ${thing.kind_name.toLowerCase()}`} />
+      <p>
+        Maintained with {APP_NAME} by {thing.service_provider_name ?? "its service provider"}.
+      </p>
+      {props.me ? null : (
+        <p>
+          <a class="button" href={signInLink(`/s/${thing.id}`)}>
+            Sign in
+          </a>
+        </p>
+      )}
+    </Layout>
+  );
+}
+
+function Entry(props: { log: LogEntry; timeZone: string }) {
+  const { log } = props;
+  const title = { setup: "Tag placed", visit: "Visit", service_request: "Service request", correction: "Correction" }[log.type];
+  return (
+    <div class="entry">
+      <p>
+        <strong>{title}</strong>, {formatDate(log.created_at, props.timeZone)}
+        {log.provider_name ? `, ${log.provider_name}` : ""}
+      </p>
+      {log.type === "setup" || log.type === "visit" ? (
+        <p class={log.verified_on_site ? "ok" : "warn"}>{log.verified_on_site ? "Verified on site" : "Not verified on site"}</p>
+      ) : null}
+      {log.card.summary ? <p>{log.card.summary}</p> : null}
+      {log.card.work_done?.length ? (
+        <>
+          <p>Work done:</p>
+          <ul>
+            {log.card.work_done.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {log.card.parts?.length ? (
+        <>
+          <p>Parts:</p>
+          <ul>
+            {log.card.parts.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {log.card.follow_up ? <p>Follow-up: {log.card.follow_up}</p> : null}
+      {log.photo_ids.map((id) => (
+        <img class="preview" src={`/photo/${id}`} alt="Photo from this visit" />
+      ))}
+    </div>
+  );
+}
+
+function RecordPage(props: {
+  thing: ThingRecord;
+  access: Access;
+  logs: LogEntry[];
+  timeZone: string;
+  note?: string;
+  error?: string;
+}) {
+  const { thing, access } = props;
+  return (
+    <Layout title={thing.name}>
+      <h1>{thing.name}</h1>
+      <p>{thing.place_label || "Home without a label"}</p>
+      <img class="unit" src={`/photo/${thing.unit_photo_id}`} alt={`The ${thing.kind_name.toLowerCase()}`} />
+      <table>
+        <tbody>
+          {thing.fields.map((field) => (
+            <tr>
+              <th>{field.label}</th>
+              <td>{thing.details[field.key] || "Not recorded"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {thing.label_photo_id ? <img class="preview" src={`/photo/${thing.label_photo_id}`} alt="The label" /> : null}
+
+      {access.canLog ? (
+        <form method="post" action={`/s/${thing.id}/log/draft`}>
+          <h2>Log a visit</h2>
+          <VerifiedLine access={access} />
+          {props.error ? <p class="warn">{props.error}</p> : null}
+          <label>
+            What did you do?
+            <textarea name="note" rows={4} maxlength={MAX_NOTE} required>
+              {props.note ?? ""}
+            </textarea>
+          </label>
+          <p class="hint">You can dictate with the microphone on the keyboard.</p>
+          <PhotoInput name="photo_id" label="Photo (optional)" />
+          <button type="submit">Make log card</button>
+        </form>
+      ) : null}
+
+      <h2>History</h2>
+      {props.logs.map((log) => (
+        <Entry log={log} timeZone={props.timeZone} />
+      ))}
+      {access.canLog ? <script src="/photo.js" defer></script> : null}
+    </Layout>
+  );
+}
+
+function CardForm(props: {
+  thing: ThingRecord;
+  access: Access;
+  card: VisitCard;
+  note: string;
+  photoId: string;
+  draftId: string;
+  error?: string;
+}) {
+  const { card } = props;
+  return (
+    <Layout title="Check the log card">
+      <h1>Check the log card</h1>
+      <VerifiedLine access={props.access} />
+      {props.error ? <p class="warn">{props.error}</p> : null}
+      <form method="post" action={`/s/${props.thing.id}/logs`}>
+        <input type="hidden" name="draft_id" value={props.draftId} />
+        <input type="hidden" name="note" value={props.note} />
+        <input type="hidden" name="photo_id" value={props.photoId} />
+        <label>
+          Summary
+          <textarea name="summary" rows={3} maxlength={1000} required>
+            {card.summary}
+          </textarea>
+        </label>
+        <label>
+          Work done, one per line
+          <textarea name="work_done" rows={3}>
+            {card.work_done.join("\n")}
+          </textarea>
+        </label>
+        <label>
+          Parts, one per line
+          <textarea name="parts" rows={2}>
+            {card.parts.join("\n")}
+          </textarea>
+        </label>
+        <label>
+          Follow-up
+          <input name="follow_up" value={card.follow_up} maxlength={500} />
+        </label>
+        {props.photoId ? <img class="preview" src={`/photo/${props.photoId}`} alt="Photo for this visit" /> : null}
+        <button type="submit">Confirm</button>
+      </form>
+      <p>
+        <a href={`/s/${props.thing.id}`}>Cancel</a>
+      </p>
+    </Layout>
+  );
+}
+
+/** The system, who is looking, and what they may do. Null when there is no such system. */
+async function load(c: Context<AppEnv>) {
+  const thing = await getThing(c.env.DB, c.req.param("thingId")!);
+  if (!thing) return null;
+  const me = await signedIn(c);
+  const pass = thing.tag_uid ? await readTapPass(c, thing.tag_uid) : null;
+  return { thing, me, pass, access: accessFor(me, { thing }, pass) };
+}
+
+function notFound(c: Context<AppEnv>) {
+  return c.html(
+    <Layout title="System not found">
+      <h1>This system was not found.</h1>
+      <p>
+        <a href="/">Go to the home page</a>
+      </p>
+    </Layout>,
+    404,
+  );
+}
+
+function cannotLog(c: Context<AppEnv>, thingId: string) {
+  return c.html(
+    <Layout title="Cannot log here">
+      <h1>You cannot log a visit on this system.</h1>
+      <p>Only the provider that looks after it can.</p>
+      <p>
+        <a href={`/s/${thingId}`}>Back to the system</a>
+      </p>
+    </Layout>,
+    403,
+  );
+}
+
+systemRoutes.get("/s/:thingId", async (c) => {
+  const loaded = await load(c);
+  if (!loaded) return notFound(c);
+  const { thing, me, access } = loaded;
+  if (access.view === "minimal") return c.html(<MinimalCard thing={thing} me={me} />);
+  return c.html(
+    <RecordPage thing={thing} access={access} logs={await logsFor(c.env.DB, thing.id, access)} timeZone={viewerTimeZone(c)} />,
+  );
+});
+
+systemRoutes.post("/s/:thingId/log/draft", async (c) => {
+  const loaded = await load(c);
+  if (!loaded) return notFound(c);
+  const { thing, access } = loaded;
+  if (!access.canLog) return cannotLog(c, thing.id);
+
+  const body = await c.req.parseBody();
+  const note = text(body.note);
+  if (!note || note.length > MAX_NOTE) {
+    const logs = await logsFor(c.env.DB, thing.id, access);
+    const error = note ? "The note can be up to 4,000 letters." : "Type a note about the visit first.";
+    return c.html(<RecordPage thing={thing} access={access} logs={logs} timeZone={viewerTimeZone(c)} note={note} error={error} />, 400);
+  }
+  return c.html(
+    <CardForm thing={thing} access={access} card={draftCard(note)} note={note} photoId={text(body.photo_id)} draftId={crypto.randomUUID()} />,
+  );
+});
+
+systemRoutes.post("/s/:thingId/logs", async (c) => {
+  const loaded = await load(c);
+  if (!loaded) return notFound(c);
+  const { thing, me, pass, access } = loaded;
+  if (!access.canLog || !me) return cannotLog(c, thing.id);
+
+  const body = await c.req.parseBody();
+  const draftId = text(body.draft_id);
+  const note = text(body.note);
+  if (!UUID.test(draftId) || !note || note.length > MAX_NOTE) {
+    const logs = await logsFor(c.env.DB, thing.id, access);
+    return c.html(
+      <RecordPage thing={thing} access={access} logs={logs} timeZone={viewerTimeZone(c)} error="That log card was not complete. Write the note again." />,
+      400,
+    );
+  }
+
+  // The draft id becomes the entry's id, so a second press of Confirm finds the first entry.
+  const existing = await c.env.DB.prepare("SELECT 1 FROM logs WHERE id = ? AND thing_id = ?").bind(draftId, thing.id).first();
+  if (existing) return c.redirect(`/s/${thing.id}`, 303);
+
+  const card: VisitCard = {
+    summary: text(body.summary) || note,
+    work_done: lines(body.work_done),
+    parts: lines(body.parts),
+    follow_up: text(body.follow_up),
+  };
+  const photoId = text(body.photo_id);
+  const tooLong =
+    card.summary.length > 1000 ||
+    card.follow_up.length > 500 ||
+    [...card.work_done, ...card.parts].some((line) => line.length > 200) ||
+    card.work_done.length + card.parts.length > 40;
+  const badPhoto = photoId !== "" && !(await isOwnUnusedPhoto(c.env.DB, photoId, me.personId));
+  if (tooLong || badPhoto) {
+    const error = tooLong ? "Part of the card is too long. Shorten it and confirm again." : "Take the photo again.";
+    return c.html(
+      <CardForm thing={thing} access={access} card={card} note={note} photoId={badPhoto ? "" : photoId} draftId={draftId} error={error} />,
+      400,
+    );
+  }
+
+  // Verified on site is decided here, from this request's own tap pass, never from the form.
+  await c.env.DB.prepare(
+    `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, raw_note, card, photo_ids,
+       verified_on_site, tap_started_at, created_at)
+     VALUES (?, ?, 'visit', ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO NOTHING`,
+  )
+    .bind(
+      draftId,
+      thing.id,
+      me.personId,
+      access.providerId,
+      note,
+      JSON.stringify(card),
+      JSON.stringify(photoId ? [photoId] : []),
+      access.verifiedOnSite ? 1 : 0,
+      access.verifiedOnSite && pass ? pass.created_at : null,
+      Date.now(),
+    )
+    .run();
+  return c.redirect(`/s/${thing.id}`, 303);
+});

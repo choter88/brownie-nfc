@@ -1,6 +1,9 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 
+/** The product name is not chosen yet (spec, header). Every page that names the app uses this. */
+export const APP_NAME = "Home systems demo";
+
 /** The HTML shell every page uses. */
 export function Layout(props: { title: string; children?: Child }) {
   return html`<!doctype html>

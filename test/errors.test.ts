@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { HTTPException } from "hono/http-exception";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { bytesToHex, hexToBytes } from "../src/bytes";
@@ -42,6 +43,36 @@ describe("failures never show a bare error", () => {
     );
     expect(res.status).toBe(500);
     expect(await res.text()).toContain("Something went wrong");
+  });
+
+  it("hides the detail of a server error raised on purpose", async () => {
+    const broken = {
+      ...env,
+      TAP_LIMITER: { limit: async () => { throw new HTTPException(503, { message: "internal detail" }); } },
+    };
+    const res = await app.request(
+      formatTagLink(BASE, UID + "03"),
+      { headers: { "cf-connecting-ip": "10.2.0.3" } },
+      broken,
+    );
+    expect(res.status).toBe(500);
+    const body = await res.text();
+    expect(body).toContain("Something went wrong");
+    expect(body).not.toContain("internal detail");
+  });
+
+  it("explains a refused cross-site form in plain words", async () => {
+    const res = await app.request(
+      `${BASE}/sim/unlock`,
+      {
+        method: "POST",
+        body: new URLSearchParams({ token: "x" }),
+        headers: { origin: "https://evil.example", "content-type": "application/x-www-form-urlencoded" },
+      },
+      env,
+    );
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain("It did not come from this site.");
   });
 
   it("shows a not-found page", async () => {

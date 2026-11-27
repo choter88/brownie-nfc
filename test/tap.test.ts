@@ -1,11 +1,15 @@
 import { env } from "cloudflare:workers";
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { bytesToHex, hexToBytes } from "../src/bytes";
+import type { AppEnv } from "../src/env";
 import { deriveTagKey } from "../src/tags/keys";
 import { formatTagLink } from "../src/tags/link";
+import { readTapPass } from "../src/tags/pass";
 import { getTag, registerTag } from "../src/tags/registry";
 import { expectedMac } from "../src/tags/sun";
+import { addProviderWithThing } from "./seed";
 
 const BASE = "http://localhost";
 let serial = 0;
@@ -28,6 +32,22 @@ const get = (url: string, ip: string, cookie?: string) =>
 
 const tapCookie = (res: Response) => res.headers.get("set-cookie")?.match(/tap=[^;]+/)?.[0] ?? null;
 
+// Answers whether a request carries an unexpired pass for a tag, using the same check every page uses.
+const probe = new Hono<AppEnv>().get("/probe/:uid", async (c) =>
+  c.text((await readTapPass(c, c.req.param("uid"))) ? "pass" : "none"),
+);
+async function hasPass(uid: string, cookie?: string): Promise<boolean> {
+  const res = await probe.request(`/probe/${uid}`, { headers: cookie ? { cookie } : {} }, env);
+  return (await res.text()) === "pass";
+}
+
+/** An active tag on a real system, with its own address for the rate limiter. */
+async function activeTag(): Promise<{ uid: string; ip: string; thingId: string }> {
+  serial += 1;
+  const { tagUid, thingId } = await addProviderWithThing();
+  return { uid: tagUid, ip: `10.0.0.${serial}`, thingId };
+}
+
 describe("GET /1/:uid (spec section 5.4)", () => {
   it("issues a pass for a valid, fresh tap on a blank tag and redirects to setup", async () => {
     const { uid, ip } = await newTag();
@@ -41,9 +61,7 @@ describe("GET /1/:uid (spec section 5.4)", () => {
     expect(setCookie).toMatch(/SameSite=Lax/i);
     expect(setCookie).toMatch(/Max-Age=1800/i);
     expect((await getTag(env.DB, uid))?.last_counter).toBe(1);
-
-    const page = await get(`${BASE}/setup/${uid}`, ip, tapCookie(res)!);
-    expect(await page.text()).toContain("Verified tap");
+    expect(await hasPass(uid, tapCookie(res)!)).toBe(true);
   });
 
   it("gives no pass when the same link is used twice", async () => {
@@ -83,9 +101,6 @@ describe("GET /1/:uid (spec section 5.4)", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`/setup/${uid}`);
     expect(tapCookie(res)).toBeNull();
-
-    const page = await get(`${BASE}/setup/${uid}`, ip);
-    expect(await page.text()).toContain("Not a verified tap");
   });
 
   it("accepts a lowercase link", async () => {
@@ -107,11 +122,10 @@ describe("GET /1/:uid (spec section 5.4)", () => {
   });
 
   it("redirects an active tag to its system page", async () => {
-    const { uid, ip } = await newTag();
-    await env.DB.prepare("UPDATE tags SET status = 'active', thing_id = 'thing-1' WHERE uid = ?").bind(uid).run();
+    const { uid, ip, thingId } = await activeTag();
     const res = await get(await signedLink(uid, 1), ip);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/s/thing-1");
+    expect(res.headers.get("location")).toBe(`/s/${thingId}`);
     expect(tapCookie(res)).not.toBeNull();
   });
 
@@ -136,16 +150,15 @@ describe("tap passes (spec section 5.7)", () => {
     const a = await newTag();
     const b = await newTag();
     const cookie = tapCookie(await get(await signedLink(a.uid, 1), a.ip))!;
-    const page = await get(`${BASE}/setup/${b.uid}`, b.ip, cookie);
-    expect(await page.text()).toContain("Not a verified tap");
+    expect(await hasPass(a.uid, cookie)).toBe(true);
+    expect(await hasPass(b.uid, cookie)).toBe(false);
   });
 
   it("stops working once it has expired", async () => {
     const { uid, ip } = await newTag();
     const cookie = tapCookie(await get(await signedLink(uid, 1), ip))!;
     await env.DB.prepare("UPDATE tap_passes SET expires_at = ? WHERE tag_uid = ?").bind(Date.now() - 1, uid).run();
-    const page = await get(`${BASE}/setup/${uid}`, ip, cookie);
-    expect(await page.text()).toContain("Not a verified tap");
+    expect(await hasPass(uid, cookie)).toBe(false);
   });
 
   it("stores only a hash of the cookie token", async () => {
@@ -160,9 +173,6 @@ describe("tap passes (spec section 5.7)", () => {
 });
 
 describe("more tap outcomes", () => {
-  const activate = (uid: string) =>
-    env.DB.prepare("UPDATE tags SET status = 'active', thing_id = 'thing-2' WHERE uid = ?").bind(uid).run();
-
   it("sends security headers", async () => {
     const { uid, ip } = await newTag();
     const res = await get(await signedLink(uid, 1), ip);
@@ -173,20 +183,18 @@ describe("more tap outcomes", () => {
   });
 
   it("sends an active tag reached by a QR link to its page with no pass", async () => {
-    const { uid, ip } = await newTag();
-    await activate(uid);
+    const { uid, ip, thingId } = await activeTag();
     const res = await get(formatTagLink(BASE, uid), ip);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/s/thing-2");
+    expect(res.headers.get("location")).toBe(`/s/${thingId}`);
     expect(tapCookie(res)).toBeNull();
   });
 
   it("sends an active tag with a wrong signature to its page with no pass", async () => {
-    const { uid, ip } = await newTag();
-    await activate(uid);
+    const { uid, ip, thingId } = await activeTag();
     const res = await get(formatTagLink(BASE, uid, 3, "0000000000000000"), ip);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/s/thing-2");
+    expect(res.headers.get("location")).toBe(`/s/${thingId}`);
     expect(tapCookie(res)).toBeNull();
     expect((await getTag(env.DB, uid))?.last_counter).toBe(0);
   });

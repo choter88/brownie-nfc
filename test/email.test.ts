@@ -1,0 +1,56 @@
+import { env } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendEmail } from "../src/email";
+
+const email = { to: "tech@example.com", subject: "123456 is your sign-in code", text: "Your code is 123456." };
+const demo = { ENV: "demo", EMAIL_FROM: env.EMAIL_FROM, RESEND_API_KEY: "re_test_key" };
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("sendEmail (spec section 4.5)", () => {
+  it("prints the email locally and sends nothing", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await sendEmail(env, email)).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(JSON.parse(logSpy.mock.calls[0][0] as string)).toEqual({ event: "email", ...email });
+  });
+
+  it("posts to Resend outside local", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"id":"abc"}', { status: 200 }));
+    expect(await sendEmail(demo, email)).toBe(true);
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer re_test_key");
+    expect(JSON.parse(init.body as string)).toEqual({
+      from: "Home systems demo <onboarding@resend.dev>",
+      to: email.to,
+      subject: email.subject,
+      text: email.text,
+    });
+  });
+
+  it("reports a refusal from Resend as not sent, without logging the email itself", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"message":"not allowed"}', { status: 403 }));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendEmail(demo, email)).toBe(false);
+    const logged = String(errorSpy.mock.calls[0][0]);
+    expect(logged).toContain("not allowed");
+    expect(logged).not.toContain("123456");
+  });
+
+  it("reports a network failure as not sent", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendEmail(demo, email)).toBe(false);
+  });
+
+  it("does not try to send without an API key", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendEmail({ ...demo, RESEND_API_KEY: undefined }, email)).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});

@@ -4,10 +4,11 @@
 
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { getCookie } from "hono/cookie";
 import { raw } from "hono/html";
 import { renderSVG } from "uqr";
 import { bytesToHex, hexToBytes, sha256Hex, timingSafeEqual } from "../bytes";
+import { setAppCookie } from "../cookies";
 import { isTestEnv, type AppEnv, type Bindings } from "../env";
 import { Layout } from "../pages/layout";
 import { deriveTagKey } from "./keys";
@@ -94,13 +95,7 @@ simRoutes.post("/sim/unlock", async (c) => {
     timingSafeEqual(encoder.encode(await sha256Hex(token)), encoder.encode(await sha256Hex(c.env.ADMIN_TOKEN)));
   if (!right) return c.html(<UnlockPage wrong />, 403);
 
-  setCookie(c, ADMIN_COOKIE, (await adminCookieValue(c.env))!, {
-    httpOnly: true,
-    secure: c.env.ENV !== "local",
-    sameSite: "Lax",
-    path: "/sim",
-    maxAge: 12 * 60 * 60,
-  });
+  setAppCookie(c, ADMIN_COOKIE, (await adminCookieValue(c.env))!, 12 * 60 * 60, "/sim");
   return c.redirect("/sim", 303);
 });
 

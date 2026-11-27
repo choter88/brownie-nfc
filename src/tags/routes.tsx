@@ -1,4 +1,4 @@
-// Tap and QR entry (spec section 5.4), plus a temporary status page for blank tags.
+// Tap and QR entry (spec section 5.4).
 
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -7,13 +7,14 @@ import type { AppEnv } from "../env";
 import { Layout } from "../pages/layout";
 import { deriveTagKey } from "./keys";
 import { parseTagLink } from "./link";
-import { issueTapPass, readTapPass } from "./pass";
+import { issueTapPass } from "./pass";
 import { acceptCounter, getTag } from "./registry";
 import { verifyMac } from "./sun";
 
 export const tagRoutes = new Hono<AppEnv>();
 
-function notActive(c: Context<AppEnv>) {
+/** The neutral card for a tag that is unknown or retired. */
+export function notActive(c: Context<AppEnv>) {
   return c.html(
     <Layout title="Tag not active">
       <h1>This tag is not active.</h1>
@@ -96,23 +97,4 @@ tagRoutes.get("/1/:uid", async (c) => {
   // Redirecting to a clean address means a reload does not resubmit the signed link.
   const target = tag.status === "active" && tag.thing_id ? `/s/${tag.thing_id}` : `/setup/${link.uid}`;
   return c.redirect(target, 302);
-});
-
-// Temporary. Phase 2 replaces this page with the real setup screen.
-tagRoutes.get("/setup/:uid", async (c) => {
-  const uid = c.req.param("uid").toUpperCase();
-  const tag = await getTag(c.env.DB, uid);
-  if (!tag || tag.status !== "blank") return notActive(c);
-
-  const pass = await readTapPass(c, uid);
-  return c.html(
-    <Layout title="Tag not set up yet">
-      <h1>This tag is not set up yet.</h1>
-      {pass ? (
-        <p class="ok">Verified tap. Counter {pass.counter}.</p>
-      ) : (
-        <p class="warn">Not a verified tap. Tap the tag to verify.</p>
-      )}
-    </Layout>,
-  );
 });

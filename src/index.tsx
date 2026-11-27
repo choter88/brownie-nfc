@@ -4,6 +4,10 @@ import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { Layout } from "./pages/layout";
+import { photoRoutes } from "./records/photos";
+import { setupRoutes } from "./records/setup";
+import { systemRoutes } from "./records/system";
+import { signinRoutes } from "./signin/routes";
 import { tagRoutes } from "./tags/routes";
 import { simRoutes } from "./tags/simulator";
 
@@ -50,6 +54,10 @@ app.get("/", (c) =>
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
+app.route("/", signinRoutes);
+app.route("/", photoRoutes);
+app.route("/", setupRoutes);
+app.route("/", systemRoutes);
 
 app.notFound((c) =>
   c.html(
@@ -65,8 +73,21 @@ app.notFound((c) =>
 );
 
 app.onError((error, c) => {
-  // Deliberate responses, such as the CSRF refusal, keep their own status.
-  if (error instanceof HTTPException) return error.getResponse();
+  // A refused cross-site form gets a page in plain words instead of the bare text "Forbidden".
+  if (error instanceof HTTPException && error.status === 403) {
+    return c.html(
+      <Layout title="Not accepted">
+        <h1>That was not accepted</h1>
+        <p>It did not come from this site. Go back, reload the page and try again.</p>
+        <p>
+          <a href="/">Go to the home page</a>
+        </p>
+      </Layout>,
+      403,
+    );
+  }
+  // Other deliberate refusals keep their own response. Server errors never pass through.
+  if (error instanceof HTTPException && error.status < 500) return error.getResponse();
   console.error(
     JSON.stringify({ event: "unhandled_error", path: new URL(c.req.url).pathname, message: String(error) }),
   );

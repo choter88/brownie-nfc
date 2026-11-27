@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Cloudflare Workers, Wrangler 4, Hono 4, D1, R2, Resend's HTTP API, Vitest 5 with `@cloudflare/vitest-plugin`, `uqr`. No new packages.
 
-**Verified:** On 2026-11-26 every code block in this plan was extracted into a throwaway folder outside the repository, on top of a copy of `main`, and run task by task. Each task's new tests failed before its code was added and passed after. The full test suite and the type check passed at the end of every task, ending at 211 tests. The migration was applied to a local database that already held Phase 1 rows, and kept every tag and counter. The demo build bundled. A local server then ran the whole flow in a browser: tap, sign in with a code, the setup form, the photo script shrinking a 4000 by 3000 picture to 1600 by 1200 and uploading it, confirm, and a logged visit marked verified on site. Nothing from that run is in the repository.
+**Verified:** On 2026-11-26 every code block in this plan was extracted into a throwaway folder outside the repository, on top of a copy of `main`, and run task by task. Each task's new tests failed before its code was added and passed after. The full test suite and the type check passed at the end of every task, ending at 211 tests. During execution, task reviews added two tests (Tasks 8 and 10, so the totals from Task 8 on read one or two higher than first planned), and the final security review added three more, for 216 in all. Each change is recorded under its task. The migration was applied to a local database that already held Phase 1 rows, and kept every tag and counter. The demo build bundled. A local server then ran the whole flow in a browser: tap, sign in with a code, the setup form, the photo script shrinking a 4000 by 3000 picture to 1600 by 1200 and uploading it, confirm, and a logged visit marked verified on site. Nothing from that run is in the repository.
 
 **Spec:** [Stage 0 demo design](../specs/2026-11-26-stage-0-demo-design.md), sections 6, 7, 8.1 to 8.3, 9, 11, 12 and 13. Where this plan and the spec disagree, the spec wins and the plan must be corrected, except for the decisions listed under "Decisions this plan makes", which the founder approves with this plan.
 
@@ -668,6 +668,8 @@ git commit -m "Share cookie settings, derive bindings from generated types, tidy
 ---
 
 ### Task 2: Records tables and the new bindings
+
+Change recorded during execution (2026-11-26, final security review): migration 0002 also has a trigger that quietly skips an insert whose id already exists, because INSERT OR REPLACE could otherwise rewrite history without firing the delete trigger. A test covers it. The code blocks in this task show the code as first planned.
 
 **Files:**
 - Create: `migrations/0002_records.sql`, `test/seed.ts`, `test/records-schema.test.ts`
@@ -1947,6 +1949,8 @@ git commit -m "Add sign-in codes with attempt and rate limits, and 90-day sessio
 
 ### Task 5: Sign-in pages
 
+Change recorded during execution (2026-11-26): the task review found that a tab or newline after the first slash of the return address turned it into a link to another site. `safeNext` now refuses control characters, and the test covers both cases.
+
 **Files:**
 - Create: `src/signin/routes.tsx`, `test/browser.ts`, `test/signin.test.ts`
 - Modify: `src/index.tsx`
@@ -2117,7 +2121,7 @@ describe("sign-in pages (spec section 8.1)", () => {
   });
 
   it("never sends anyone to another site after sign-in", async () => {
-    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil"]) {
+    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil", "/\t/evil.example", "/\n/evil.example"]) {
       const browser = new Browser();
       const email = newEmail();
       await browser.post("/signin", { email, next });
@@ -2197,7 +2201,7 @@ export const signinRoutes = new Hono<AppEnv>();
 
 /** A path on this site, or "/". Stops a crafted link from sending someone elsewhere after sign-in. */
 export function safeNext(raw: unknown): string {
-  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])/.test(raw) ? raw : "/";
+  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])[^\x00-\x20\x7f]*$/.test(raw) ? raw : "/";
 }
 
 export const signInLink = (next: string) => `/signin?next=${encodeURIComponent(next)}`;
@@ -2942,6 +2946,8 @@ git commit -m "Add the access rules with one test per row of the spec's table"
 
 ### Task 8: Reading records
 
+Change recorded during execution (2026-11-26): the task review found that a provider view without its provider would see every provider's entries, because no provider means "everything" for the owner. `logsFor` now returns nothing in that case, and a test covers it.
+
 **Files:**
 - Create: `src/records/things.ts`, `test/things.test.ts`
 
@@ -3036,6 +3042,12 @@ describe("logsFor (spec section 7)", () => {
   it("shows a stranger nothing", async () => {
     const { thing } = await thingWithTwoProviders();
     expect(await logsFor(env.DB, thing.id, accessFor(null, { thing }, null))).toEqual([]);
+  });
+
+  it("shows nothing to a provider view that does not name its provider", async () => {
+    const { thing, techId, providerId } = await thingWithTwoProviders();
+    const access = accessFor({ personId: techId, providerId }, { thing }, null);
+    expect(await logsFor(env.DB, thing.id, { ...access, providerId: null })).toEqual([]);
   });
 });
 
@@ -3153,6 +3165,8 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
  */
 export async function logsFor(db: D1Database, thingId: string, access: Access): Promise<LogEntry[]> {
   if (access.view !== "owner" && access.view !== "provider") return [];
+  // The owner sees every entry, so a provider view must name its provider or see nothing.
+  if (access.view === "provider" && !access.providerId) return [];
   const { results } = await db
     .prepare(
       `SELECT l.id, l.type, l.raw_note, l.card, l.photo_ids, l.verified_on_site, l.created_at, pr.name AS provider_name
@@ -3195,7 +3209,7 @@ export async function recentPlaces(db: D1Database, personId: string): Promise<Re
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 168 tests, including 9 in `test/things.test.ts`.
+Expected: PASS, 169 tests, including 10 in `test/things.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -3210,6 +3224,8 @@ git commit -m "Add reading of systems, history, kinds and recent homes"
 ---
 
 ### Task 9: Photos
+
+Change recorded during execution (2026-11-26, final security review): only a provider's tech can upload photos, so a signed-in stranger cannot fill the photo store, and the phone script clears the previous photo as soon as a new one is chosen and falls back for older Safari. The code blocks in this task show the code as first planned.
 
 **Files:**
 - Create: `src/records/photos.ts`, `public/photo.js`, `test/photos.test.ts`
@@ -3635,7 +3651,7 @@ export default app;
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 179 tests, including 11 in `test/photos.test.ts`.
+Expected: PASS, 180 tests, including 11 in `test/photos.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -3654,6 +3670,10 @@ git commit -m "Add photo upload, storage in R2, and serving by access"
 
 ### Task 10: Tag setup
 
+Change recorded during execution (2026-11-26): the task review found that no test reached the guard inside `setUpTag` that makes a second setup of the same tag write nothing. A test now calls it twice directly.
+
+Change recorded during execution (2026-11-26, final security review): a photo that setup refuses is cleared from the form, so pressing Confirm again does not repeat the same error.
+
 **Files:**
 - Create: `src/records/setup.tsx`, `src/pages/format.ts`, `src/pages/photo-input.tsx`, `test/setup.test.ts`
 - Modify: `src/tags/routes.tsx` (removes the temporary setup page, exports `notActive`), `src/index.tsx`, `public/app.css`
@@ -3668,6 +3688,8 @@ git commit -m "Add photo upload, storage in R2, and serving by access"
 ```ts file=test/setup.test.ts
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setUpTag } from "../src/records/setup";
+import { listKinds } from "../src/records/things";
 import { getTag } from "../src/tags/registry";
 import { simulateTap } from "../src/tags/simulator";
 import { BASE, Browser, codeSentTo, signedInAs } from "./browser";
@@ -3914,6 +3936,36 @@ describe("tap, then sign in (spec sections 5.7 and 8.1)", () => {
     const signedIn = await browser.post("/signin/code", { email: tech.email, code: codeSentTo(logSpy, tech.email), next });
     expect(signedIn.headers.get("location")).toBe(next);
     expect(await (await browser.get(next)).text()).toContain("Set up this tag");
+  });
+});
+
+describe("setUpTag (spec section 8.2, step 6)", () => {
+  it("writes nothing the second time for the same tag, even when called directly", async () => {
+    const providerId = await addProvider();
+    const tech = await addPerson({ id: providerId, role: "tech" });
+    const uid = await addBlankTag();
+    const [kind] = await listKinds(env.DB);
+    const me = { personId: tech.id, email: tech.email, name: "Test person", providerId };
+    const now = Date.now();
+    const pass = { tag_uid: uid, counter: 1, created_at: now, expires_at: now + 60_000 };
+    const setUp = async () =>
+      setUpTag(env.DB, {
+        uid,
+        me,
+        providerId,
+        pass,
+        kind,
+        details: {},
+        unitPhotoId: await addPhoto(tech.id),
+        labelPhotoId: null,
+        place: { label: "Second press" },
+      });
+
+    expect(await setUp()).toMatch(/^[0-9a-f-]{36}$/);
+    const tables = ["places", "things", "grants", "logs"];
+    const before = await Promise.all(tables.map(count));
+    expect(await setUp()).toBeNull();
+    expect(await Promise.all(tables.map(count))).toEqual(before);
   });
 });
 ```
@@ -4531,7 +4583,7 @@ export default app;
 - [ ] **Step 5: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 195 tests, including 16 in `test/setup.test.ts`.
+Expected: PASS, 197 tests, including 17 in `test/setup.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -4546,6 +4598,8 @@ git commit -m "Add the tag setup page, replacing the temporary one"
 ---
 
 ### Task 11: The system page and the visit log
+
+Change recorded during execution (2026-11-26, final security review): a repeated Confirm only matches an entry on the same system, and a test checks that verified on site, the tap time and the provider are never taken from the form.
 
 **Files:**
 - Create: `src/records/system.tsx`, `test/system.test.ts`, `test/scenes.test.ts`
@@ -5328,7 +5382,7 @@ export default app;
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 211 tests, including 15 in `test/system.test.ts` and 1 in `test/scenes.test.ts`.
+Expected: PASS, 213 tests, including 15 in `test/system.test.ts` and 1 in `test/scenes.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -5351,6 +5405,8 @@ git commit -m "Add the system page and visit logging, with an end-to-end scene t
 ---
 
 ### Task 12: Deploy, check on the iPhone, measure and record
+
+Change recorded during execution (2026-11-27): step 7.7 expected "Not verified on site" after scanning the same QR code again. That was wrong. The server refuses the repeated link, but the browser still holds the valid pass from the fresh scan for 30 minutes, so the page still says "Verified on site". Before applying migration 0002, the demo database was checked read-only (4 blank tags, none linked) and a Time Travel restore point was noted.
 
 This task changes things outside this computer. Each step that does so needs the founder's yes at the time. The founder runs the steps that involve secrets or their own email addresses, in their own terminal, so those never pass through the conversation.
 
