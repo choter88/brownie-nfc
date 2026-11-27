@@ -83,7 +83,7 @@ describe("sign-in pages (spec section 8.1)", () => {
   });
 
   it("never sends anyone to another site after sign-in", async () => {
-    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil"]) {
+    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil", "/\t/evil.example", "/\n/evil.example"]) {
       const browser = new Browser();
       const email = newEmail();
       await browser.post("/signin", { email, next });

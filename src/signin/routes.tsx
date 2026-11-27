@@ -12,7 +12,7 @@ export const signinRoutes = new Hono<AppEnv>();
 
 /** A path on this site, or "/". Stops a crafted link from sending someone elsewhere after sign-in. */
 export function safeNext(raw: unknown): string {
-  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])/.test(raw) ? raw : "/";
+  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])[^\x00-\x20\x7f]*$/.test(raw) ? raw : "/";
 }
 
 export const signInLink = (next: string) => `/signin?next=${encodeURIComponent(next)}`;

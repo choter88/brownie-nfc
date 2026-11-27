@@ -1947,6 +1947,8 @@ git commit -m "Add sign-in codes with attempt and rate limits, and 90-day sessio
 
 ### Task 5: Sign-in pages
 
+Change recorded during execution (2026-11-26): the task review found that a tab or newline after the first slash of the return address turned it into a link to another site. `safeNext` now refuses control characters, and the test covers both cases.
+
 **Files:**
 - Create: `src/signin/routes.tsx`, `test/browser.ts`, `test/signin.test.ts`
 - Modify: `src/index.tsx`
@@ -2117,7 +2119,7 @@ describe("sign-in pages (spec section 8.1)", () => {
   });
 
   it("never sends anyone to another site after sign-in", async () => {
-    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil"]) {
+    for (const next of ["//evil.example", "https://evil.example", "/\\evil.example", "evil", "/\t/evil.example", "/\n/evil.example"]) {
       const browser = new Browser();
       const email = newEmail();
       await browser.post("/signin", { email, next });
@@ -2197,7 +2199,7 @@ export const signinRoutes = new Hono<AppEnv>();
 
 /** A path on this site, or "/". Stops a crafted link from sending someone elsewhere after sign-in. */
 export function safeNext(raw: unknown): string {
-  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])/.test(raw) ? raw : "/";
+  return typeof raw === "string" && raw.length <= 300 && /^\/(?![/\\])[^\x00-\x20\x7f]*$/.test(raw) ? raw : "/";
 }
 
 export const signInLink = (next: string) => `/signin?next=${encodeURIComponent(next)}`;
