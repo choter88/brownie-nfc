@@ -2108,6 +2108,8 @@ Expected: prints a `database_id`, a string in the form `xxxxxxxx-xxxx-xxxx-xxxx-
 
 Replace `PASTE_DATABASE_ID_FROM_STEP_2` with the id printed in Step 2. A database id is an identifier, not a secret, and is safe to commit.
 
+Change recorded during execution (2026-11-26): the rate limiter's `namespace_id` is `424001` in both places, not `1001`. A namespace id must be unique within the Cloudflare account, and `1001` is the example in Cloudflare's documentation, so another Worker in the same account may already use it.
+
 ```jsonc file=wrangler.jsonc
 {
   "$schema": "node_modules/wrangler/config-schema.json",

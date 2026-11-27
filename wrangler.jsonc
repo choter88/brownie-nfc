@@ -18,7 +18,28 @@
       "migrations_dir": "migrations"
     }
   ],
+  // namespace_id must be unique in the Cloudflare account, or limits are shared with other Workers.
   "ratelimits": [
-    { "name": "TAP_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
-  ]
+    { "name": "TAP_LIMITER", "namespace_id": "424001", "simple": { "limit": 30, "period": 60 } }
+  ],
+  // Bindings and variables are not inherited by environments, so they are repeated here.
+  "env": {
+    "demo": {
+      "vars": {
+        "ENV": "demo",
+        "TAP_PASS_MINUTES": "30"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tap-demo",
+          "database_id": "702e6b68-2da5-47a9-8bda-aa87a9a53986",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        { "name": "TAP_LIMITER", "namespace_id": "424001", "simple": { "limit": 30, "period": 60 } }
+      ]
+    }
+  }
 }
