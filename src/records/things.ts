@@ -1,0 +1,120 @@
+// Reading records: systems, their history, the kinds of system, and a tech's recent homes.
+
+import type { Access } from "../access";
+
+export type KindField = { key: string; label: string };
+export type Kind = { id: string; slug: string; name: string; fields: KindField[] };
+
+/** One system with everything its page and the access rules need. */
+export type ThingRecord = {
+  id: string;
+  name: string;
+  details: Record<string, string>;
+  unit_photo_id: string;
+  label_photo_id: string | null;
+  created_at: number;
+  kind_name: string;
+  fields: KindField[];
+  place_id: string;
+  place_label: string | null;
+  owner_person_id: string | null;
+  service_provider_name: string | null;
+  tag_uid: string | null;
+  grant_provider_ids: string[];
+};
+
+export type VisitCard = { summary: string; work_done: string[]; parts: string[]; follow_up: string };
+
+export type LogEntry = {
+  id: string;
+  type: "setup" | "visit" | "service_request" | "correction";
+  raw_note: string | null;
+  card: Partial<VisitCard>;
+  photo_ids: string[];
+  verified_on_site: boolean;
+  created_at: number;
+  provider_name: string | null;
+};
+
+/** The newest version of each kind, in the order they were added. */
+export async function listKinds(db: D1Database): Promise<Kind[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, slug, name, definition FROM kinds k
+       WHERE version = (SELECT max(version) FROM kinds WHERE slug = k.slug)
+       ORDER BY rowid`,
+    )
+    .all<{ id: string; slug: string; name: string; definition: string }>();
+  return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, fields: JSON.parse(k.definition).fields }));
+}
+
+export async function getThing(db: D1Database, id: string): Promise<ThingRecord | null> {
+  const row = await db
+    .prepare(
+      `SELECT t.id, t.name, t.details, t.unit_photo_id, t.label_photo_id, t.created_at,
+         k.name AS kind_name, k.definition,
+         pl.id AS place_id, pl.label AS place_label, pl.owner_person_id,
+         sp.name AS service_provider_name,
+         (SELECT uid FROM tags WHERE thing_id = t.id AND status = 'active') AS tag_uid,
+         (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants
+       FROM things t
+       JOIN kinds k ON k.id = t.kind_id
+       JOIN places pl ON pl.id = t.place_id
+       LEFT JOIN providers sp ON sp.id = t.service_provider_id
+       WHERE t.id = ?`,
+    )
+    .bind(id)
+    .first<Omit<ThingRecord, "details" | "fields" | "grant_provider_ids"> & { details: string; definition: string; grants: string }>();
+  if (!row) return null;
+  const { definition, grants, details, ...rest } = row;
+  return {
+    ...rest,
+    details: JSON.parse(details),
+    fields: JSON.parse(definition).fields,
+    grant_provider_ids: JSON.parse(grants),
+  };
+}
+
+/**
+ * The entries this access may see, newest first. The owner sees every entry. A provider sees its
+ * own entries only, so a second provider never sees the first one's work (spec section 7).
+ */
+export async function logsFor(db: D1Database, thingId: string, access: Access): Promise<LogEntry[]> {
+  if (access.view !== "owner" && access.view !== "provider") return [];
+  const { results } = await db
+    .prepare(
+      `SELECT l.id, l.type, l.raw_note, l.card, l.photo_ids, l.verified_on_site, l.created_at, pr.name AS provider_name
+       FROM logs l LEFT JOIN providers pr ON pr.id = l.author_provider_id
+       WHERE l.thing_id = ?1 AND (?2 IS NULL OR l.author_provider_id = ?2)
+       ORDER BY l.created_at DESC, l.rowid DESC`,
+    )
+    .bind(thingId, access.view === "owner" ? null : access.providerId)
+    .all<Omit<LogEntry, "card" | "photo_ids" | "verified_on_site"> & { card: string; photo_ids: string; verified_on_site: number }>();
+  return results.map((l) => ({
+    ...l,
+    card: JSON.parse(l.card),
+    photo_ids: JSON.parse(l.photo_ids),
+    verified_on_site: l.verified_on_site === 1,
+  }));
+}
+
+export type RecentPlace = { id: string; label: string | null; created_at: number; systems: string };
+
+/** The five homes this person most recently set up a system in (spec section 8.2, step 5). */
+export async function recentPlaces(db: D1Database, personId: string): Promise<RecentPlace[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT pl.id, pl.label, pl.created_at,
+         (SELECT group_concat(k.name, ', ') FROM things t2 JOIN kinds k ON k.id = t2.kind_id WHERE t2.place_id = pl.id) AS systems
+       FROM logs l
+       JOIN things t ON t.id = l.thing_id
+       JOIN places pl ON pl.id = t.place_id
+       WHERE l.type = 'setup' AND l.author_person_id = ?
+       GROUP BY pl.id
+       ORDER BY max(l.created_at) DESC, max(l.rowid) DESC
+       LIMIT 5`,
+    )
+    .bind(personId)
+    .all<RecentPlace>();
+  return results;
+}
