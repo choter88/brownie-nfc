@@ -1,0 +1,4 @@
+# Local secrets. Create the real file with the command in the README.
+# The real file is named .dev.vars and is never committed.
+TAG_MASTER_V0=<64 hex characters>
+ADMIN_TOKEN=<32 hex characters>

@@ -1,0 +1,22 @@
+{
+  "name": "tap",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types",
+    "deploy:demo": "wrangler deploy --env demo"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.168.0"
+  }
+}
