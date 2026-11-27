@@ -14,7 +14,7 @@ const storeFile = (id: string) => env.PHOTOS.put(id, JPEG);
 
 describe("POST /photos (spec sections 9 and 11)", () => {
   it("stores a JPEG from a signed-in person and returns its id", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     const res = await upload(await signedInAs(person.id), JPEG);
     expect(res.status).toBe(201);
     const { id } = await res.json<{ id: string }>();
@@ -24,31 +24,38 @@ describe("POST /photos (spec sections 9 and 11)", () => {
     expect(new Uint8Array(await (await env.PHOTOS.get(id))!.arrayBuffer())).toEqual(JPEG);
   });
 
+  it("refuses a signed-in person who is not a provider's tech", async () => {
+    const person = await addPerson();
+    const res = await upload(await signedInAs(person.id), JPEG);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "Only a provider's tech can add photos." });
+  });
+
   it("refuses someone who is not signed in", async () => {
     expect((await upload(new Browser(), JPEG)).status).toBe(401);
   });
 
   it("refuses an upload sent from another site", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     expect((await upload(await signedInAs(person.id), JPEG, "https://evil.example")).status).toBe(403);
   });
 
   it("refuses a file that is not a JPEG", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     const res = await upload(await signedInAs(person.id), new TextEncoder().encode("<svg></svg>"));
     expect(res.status).toBe(415);
     expect(await res.json()).toEqual({ error: "Only JPEG photos can be added." });
   });
 
   it("refuses a photo over 2 MB", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     const big = new Uint8Array(2 * 1024 * 1024 + 1);
     big.set(JPEG);
     expect((await upload(await signedInAs(person.id), big)).status).toBe(413);
   });
 
   it("turns away a person who uploads far more than 20 photos a minute", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     const browser = await signedInAs(person.id);
     const statuses: number[] = [];
     for (let i = 0; i < 50; i++) statuses.push((await upload(browser, JPEG)).status);
@@ -108,7 +115,7 @@ describe("GET /photo/:id (spec section 7)", () => {
   });
 
   it("shows a photo not yet attached only to the person who uploaded it", async () => {
-    const person = await addPerson();
+    const person = await addPerson({ id: await addProvider(), role: "tech" });
     const someone = await addPerson();
     const { id } = await (await upload(await signedInAs(person.id), JPEG)).json<{ id: string }>();
     expect(await status(await signedInAs(person.id), id)).toBe(200);

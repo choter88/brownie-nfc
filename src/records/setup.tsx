@@ -138,24 +138,24 @@ function readValues(body: Record<string, unknown>, fields: KindField[]): SetupVa
 }
 
 /** What is wrong with the form, in plain words, or null when it can be saved. */
-async function problemWith(db: D1Database, values: SetupValues, kinds: Kind[], me: SignedIn, providerId: string): Promise<string | null> {
-  if (!kinds.some((k) => k.id === values.kind_id)) return "Choose what kind of system this is.";
+async function problemWith(db: D1Database, values: SetupValues, kinds: Kind[], me: SignedIn, providerId: string): Promise<{ message: string; clear?: "unit_photo_id" | "label_photo_id" } | null> {
+  if (!kinds.some((k) => k.id === values.kind_id)) return { message: "Choose what kind of system this is." };
   if ([...Object.values(values.fields), values.new_place_label].some((v) => v.length > MAX_TEXT)) {
-    return `Each box holds up to ${MAX_TEXT} letters.`;
+    return { message: `Each box holds up to ${MAX_TEXT} letters.` };
   }
   const year = values.fields.year_made;
-  if (year && !/^(19|20)\d\d$/.test(year)) return "Year made should be four digits, like 2019.";
-  if (!values.unit_photo_id) return "Add a photo of the unit.";
-  if (!(await isOwnUnusedPhoto(db, values.unit_photo_id, me.personId))) return "Take the photo of the unit again.";
+  if (year && !/^(19|20)\d\d$/.test(year)) return { message: "Year made should be four digits, like 2019." };
+  if (!values.unit_photo_id) return { message: "Add a photo of the unit." };
+  if (!(await isOwnUnusedPhoto(db, values.unit_photo_id, me.personId))) return { message: "Take the photo of the unit again.", clear: "unit_photo_id" };
   if (values.label_photo_id && !(await isOwnUnusedPhoto(db, values.label_photo_id, me.personId))) {
-    return "Take the photo of the label again.";
+    return { message: "Take the photo of the label again.", clear: "label_photo_id" };
   }
   if (values.place !== "new") {
     const place = await db
       .prepare("SELECT created_by_provider_id FROM places WHERE id = ?")
       .bind(values.place)
       .first<{ created_by_provider_id: string }>();
-    if (place?.created_by_provider_id !== providerId) return "Choose the home again.";
+    if (place?.created_by_provider_id !== providerId) return { message: "Choose the home again." };
   }
   return null;
 }
@@ -281,9 +281,10 @@ setupRoutes.post("/setup/:uid", async (c) => {
   const values = readValues(await c.req.parseBody(), allFields(kinds));
   const problem = await problemWith(c.env.DB, values, kinds, me, access.providerId);
   if (problem) {
+    if (problem.clear) values[problem.clear] = "";
     const places = await recentPlaces(c.env.DB, me.personId);
     return c.html(
-      <SetupForm uid={uid} kinds={kinds} places={places} values={values} timeZone={viewerTimeZone(c)} error={problem} />,
+      <SetupForm uid={uid} kinds={kinds} places={places} values={values} timeZone={viewerTimeZone(c)} error={problem.message} />,
       400,
     );
   }

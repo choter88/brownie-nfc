@@ -285,8 +285,8 @@ systemRoutes.post("/s/:thingId/logs", async (c) => {
   }
 
   // The draft id becomes the entry's id, so a second press of Confirm finds the first entry.
-  const existing = await c.env.DB.prepare("SELECT thing_id FROM logs WHERE id = ?").bind(draftId).first<{ thing_id: string }>();
-  if (existing) return c.redirect(`/s/${existing.thing_id}`, 303);
+  const existing = await c.env.DB.prepare("SELECT 1 FROM logs WHERE id = ? AND thing_id = ?").bind(draftId, thing.id).first();
+  if (existing) return c.redirect(`/s/${thing.id}`, 303);
 
   const card: VisitCard = {
     summary: text(body.summary) || note,

@@ -30,6 +30,19 @@ describe("kinds (spec section 6)", () => {
 });
 
 describe("logs are append-only (spec section 6)", () => {
+  it("ignores INSERT OR REPLACE over an existing entry", async () => {
+    const { thingId } = await addProviderWithThing();
+    const log = await env.DB.prepare("SELECT id, card FROM logs WHERE thing_id = ?").bind(thingId).first<{ id: string; card: string }>();
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO logs (id, thing_id, type, author_person_id, card, verified_on_site, created_at)
+       SELECT id, thing_id, type, author_person_id, '{"rewritten":true}', 0, created_at FROM logs WHERE id = ?`,
+    )
+      .bind(log!.id)
+      .run();
+    const after = await env.DB.prepare("SELECT card, verified_on_site FROM logs WHERE id = ?").bind(log!.id).first();
+    expect(after).toEqual({ card: log!.card, verified_on_site: 1 });
+  });
+
   it("rejects an UPDATE", async () => {
     const { thingId } = await addProviderWithThing();
     await expect(

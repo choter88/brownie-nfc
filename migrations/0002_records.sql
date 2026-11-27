@@ -148,6 +148,15 @@ BEGIN
   SELECT RAISE(ABORT, 'logs are append-only');
 END;
 
+-- INSERT OR REPLACE would delete and rewrite an entry without firing the delete trigger, so an
+-- insert whose id already exists is quietly skipped instead. ON CONFLICT DO NOTHING, which a
+-- second press of Confirm relies on, behaves exactly as before.
+CREATE TRIGGER logs_no_replace BEFORE INSERT ON logs
+WHEN EXISTS (SELECT 1 FROM logs WHERE id = NEW.id)
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+
 -- Sign-in codes (spec section 8.1). Only a hash of the code is stored.
 CREATE TABLE login_codes (
   id TEXT PRIMARY KEY,

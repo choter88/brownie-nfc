@@ -669,6 +669,8 @@ git commit -m "Share cookie settings, derive bindings from generated types, tidy
 
 ### Task 2: Records tables and the new bindings
 
+Change recorded during execution (2026-11-26, final security review): migration 0002 also has a trigger that quietly skips an insert whose id already exists, because INSERT OR REPLACE could otherwise rewrite history without firing the delete trigger. A test covers it. The code blocks in this task show the code as first planned.
+
 **Files:**
 - Create: `migrations/0002_records.sql`, `test/seed.ts`, `test/records-schema.test.ts`
 - Modify: `wrangler.jsonc`, `test/tap.test.ts`
@@ -3223,6 +3225,8 @@ git commit -m "Add reading of systems, history, kinds and recent homes"
 
 ### Task 9: Photos
 
+Change recorded during execution (2026-11-26, final security review): only a provider's tech can upload photos, so a signed-in stranger cannot fill the photo store, and the phone script clears the previous photo as soon as a new one is chosen and falls back for older Safari. The code blocks in this task show the code as first planned.
+
 **Files:**
 - Create: `src/records/photos.ts`, `public/photo.js`, `test/photos.test.ts`
 - Modify: `src/index.tsx`
@@ -3667,6 +3671,8 @@ git commit -m "Add photo upload, storage in R2, and serving by access"
 ### Task 10: Tag setup
 
 Change recorded during execution (2026-11-26): the task review found that no test reached the guard inside `setUpTag` that makes a second setup of the same tag write nothing. A test now calls it twice directly.
+
+Change recorded during execution (2026-11-26, final security review): a photo that setup refuses is cleared from the form, so pressing Confirm again does not repeat the same error.
 
 **Files:**
 - Create: `src/records/setup.tsx`, `src/pages/format.ts`, `src/pages/photo-input.tsx`, `test/setup.test.ts`
@@ -4592,6 +4598,8 @@ git commit -m "Add the tag setup page, replacing the temporary one"
 ---
 
 ### Task 11: The system page and the visit log
+
+Change recorded during execution (2026-11-26, final security review): a repeated Confirm only matches an entry on the same system, and a test checks that verified on site, the tap time and the provider are never taken from the form.
 
 **Files:**
 - Create: `src/records/system.tsx`, `test/system.test.ts`, `test/scenes.test.ts`

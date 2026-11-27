@@ -181,9 +181,12 @@ describe("confirming setup (spec section 8.2)", () => {
   it("refuses a photo that someone else uploaded", async () => {
     const someone = await addPerson();
     const { browser, uid } = await techAtBlankTag();
-    const res = await confirm(browser, uid, { unit_photo_id: await addPhoto(someone.id) });
+    const refused = await addPhoto(someone.id);
+    const res = await confirm(browser, uid, { unit_photo_id: refused });
     expect(res.status).toBe(400);
-    expect(await res.text()).toContain("Take the photo of the unit again.");
+    const page = await res.text();
+    expect(page).toContain("Take the photo of the unit again.");
+    expect(page).not.toContain(refused);
   });
 
   it("makes one system when Confirm is pressed twice", async () => {

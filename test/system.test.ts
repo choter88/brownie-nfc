@@ -90,6 +90,19 @@ describe("the system page, by who is looking (spec section 7, rows 1 and 5 to 8)
 });
 
 describe("logging a visit (spec section 8.3)", () => {
+  it("ignores verified on site, tap time and provider sent in the form", async () => {
+    const { thingId, techId, providerId } = await addProviderWithThing();
+    const browser = await signedInAs(techId);
+    await browser.post(`/s/${thingId}/logs`, {
+      ...(await draft(browser, thingId, "Forged fields.")),
+      verified_on_site: "1",
+      tap_started_at: "1",
+      author_provider_id: "someone-else",
+    });
+    const [log] = await visits(thingId);
+    expect(log).toMatchObject({ verified_on_site: 0, tap_started_at: null, author_provider_id: providerId });
+  });
+
   it("turns the note into a card the tech can check, with the note as its summary", async () => {
     const { thingId, techId } = await addProviderWithThing();
     const page = await (await (await signedInAs(techId)).post(`/s/${thingId}/log/draft`, { note: "Replaced the filter." })).text();

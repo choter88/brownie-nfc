@@ -70,6 +70,8 @@ photoRoutes.post("/photos", async (c) => {
 
   const me = await signedIn(c);
   if (!me) return c.json({ error: "Sign in to add a photo." }, 401);
+  // Only a provider's tech takes photos in Stage 0, so nobody else can fill the photo store.
+  if (!me.providerId) return c.json({ error: "Only a provider's tech can add photos." }, 403);
 
   // Spec section 11 asks for 20 a minute per session. Counting per person is the same for a tech
   // with one phone and stricter for one with two.
