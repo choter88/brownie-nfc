@@ -135,7 +135,7 @@ Each piece has one job and can be tested alone.
 | demo | Deployed on Cloudflare's free `workers.dev` address, with its own database | On | Test master | Sent for real |
 | production | Created in a later stage | Off | Its own master | Sent for real |
 
-One setting, `ENV`, takes the value `local`, `demo` or `production`. The simulator and key version 0 are refused when `ENV` is `production`.
+One setting, `ENV`, takes the value `local`, `demo` or `production`. The simulator and key version 0 work only when `ENV` is exactly `local` or `demo`. Any other value, including a missing or mistyped one, is treated as production.
 
 Settings:
 
@@ -245,7 +245,7 @@ The registry stores a key version for every tag. Each version names one master.
 
 | Version | Used for | Where the master lives |
 |---|---|---|
-| 0 | Simulated tags in local and demo | A secret in each environment. Refused in production |
+| 0 | Simulated tags in local and demo | A secret in each environment. Allowed only when `ENV` is `local` or `demo` |
 | 1 and up | Real tags, from a later stage | Created inside a managed key service and never exported. The server asks the service for each derived key |
 
 The code reaches keys through one function, `deriveTagKey(keyVersion, uid, slot)`, which returns its result asynchronously so that a network call to a key service can replace the local computation later without touching callers.
@@ -268,7 +268,7 @@ A simulated tag stands in for a chip.
 
 - It is a registry row with source `simulated` and key version 0, plus a row in `sim_tags` holding the chip's own counter.
 - The chip's counter and the server's `last_counter` are stored separately on purpose. One is what the chip has counted, the other is what the server has accepted.
-- The simulator page, `/sim`, exists only when `ENV` is not `production` and needs the admin token. It can create a blank simulated tag and "tap" any simulated tag.
+- The simulator page, `/sim`, exists only when `ENV` is `local` or `demo`, and needs the admin token. It can create a blank simulated tag and "tap" any simulated tag.
 - A tap increments the chip counter, derives the slot 1 key, computes the MAC exactly as section 5.3 describes, and shows the resulting link as a button and as an on-screen QR code.
 - Scanning that QR with a phone sends the phone through `GET /1/{UID}`, the same route a real tap will use.
 
@@ -628,6 +628,18 @@ NXP publishes this example in encrypted mode. The signature math is the same in 
 - Full signature = `C64B6E000B0603406104B3B047B3EDD3`
 - MAC = `4B00064004B0B3D3`
 - In our link format: `/1/041E3C8A2D6B80?c=000006&m=4B00064004B0B3D3`
+
+**Large-counter vectors** (added 2026-11-26 after the Phase 1 review)
+
+The published vectors all use counters below 256, so they never exercise the upper two counter bytes. These three were computed with a separate AES-CMAC built on Node's AES, which shares no code with the project and reproduces both published MACs above.
+
+Key: 16 zero bytes. UID `04DE5F1EACC040`.
+
+| Counter | In the link | MAC |
+|---|---|---|
+| 256 | `c=000100` | `E48779655BECC340` |
+| 74565 | `c=012345` | `28B9276CF7C60A3C` |
+| 16777215 | `c=FFFFFF` | `A1C2AB3FCAE5BCF9` |
 
 **Do not use** the plain-mode example in AN12196 section 3.4.1 (`uid=04C767F2066180&ctr=000001&c=54A45B2C3A558765`). Its MAC could not be reproduced with any key or input tried. NXP publishes no fully worked plain-mode vector.
 
