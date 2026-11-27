@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
@@ -49,5 +50,36 @@ app.get("/", (c) =>
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
+
+app.notFound((c) =>
+  c.html(
+    <Layout title="Page not found">
+      <h1>Page not found</h1>
+      <p>There is nothing at this address.</p>
+      <p>
+        <a href="/">Go to the home page</a>
+      </p>
+    </Layout>,
+    404,
+  ),
+);
+
+app.onError((error, c) => {
+  // Deliberate responses, such as the CSRF refusal, keep their own status.
+  if (error instanceof HTTPException) return error.getResponse();
+  console.error(
+    JSON.stringify({ event: "unhandled_error", path: new URL(c.req.url).pathname, message: String(error) }),
+  );
+  return c.html(
+    <Layout title="Something went wrong">
+      <h1>Something went wrong</h1>
+      <p>Sorry, this page did not load. Please try again in a moment.</p>
+      <p>
+        <a href="/">Go to the home page</a>
+      </p>
+    </Layout>,
+    500,
+  );
+});
 
 export default app;

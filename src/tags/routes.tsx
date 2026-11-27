@@ -66,15 +66,30 @@ tagRoutes.get("/1/:uid", async (c) => {
   }
 
   const link = parseTagLink(c.req.param("uid"), new URL(c.req.url).searchParams);
-  if (!link) return notActive(c);
+  if (!link) {
+    console.log(JSON.stringify({ event: "tap_malformed_link" }));
+    return notActive(c);
+  }
 
   const tag = await getTag(c.env.DB, link.uid);
-  if (!tag || tag.status === "retired") return notActive(c);
+  if (!tag) {
+    console.log(JSON.stringify({ event: "tap_unknown_tag", uid: link.uid }));
+    return notActive(c);
+  }
+  if (tag.status === "retired") {
+    console.log(JSON.stringify({ event: "tap_retired_tag", uid: link.uid }));
+    return notActive(c);
+  }
 
   // A bad or missing signature is never an error. The visit just carries no pass.
   if (link.counter !== undefined && link.mac !== undefined) {
     if (await isFreshTap(c, link.uid, tag.key_version, link.counter, link.mac)) {
-      await issueTapPass(c, link.uid, link.counter);
+      try {
+        await issueTapPass(c, link.uid, link.counter);
+      } catch (error) {
+        // The counter is already used up, so the visit carries no pass but still lands on the right page.
+        console.error(JSON.stringify({ event: "tap_pass_failed", uid: link.uid, message: String(error) }));
+      }
     }
   }
 
