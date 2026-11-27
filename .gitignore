@@ -16,3 +16,6 @@ dist/
 # macOS and editor clutter.
 .DS_Store
 *.swp
+
+# Extra working copies made for separate lines of work.
+.claude/worktrees/
