@@ -6,6 +6,7 @@ import type { AppEnv } from "./env";
 import { Layout } from "./pages/layout";
 import { photoRoutes } from "./records/photos";
 import { setupRoutes } from "./records/setup";
+import { systemRoutes } from "./records/system";
 import { signinRoutes } from "./signin/routes";
 import { tagRoutes } from "./tags/routes";
 import { simRoutes } from "./tags/simulator";
@@ -56,6 +57,7 @@ app.route("/", simRoutes);
 app.route("/", signinRoutes);
 app.route("/", photoRoutes);
 app.route("/", setupRoutes);
+app.route("/", systemRoutes);
 
 app.notFound((c) =>
   c.html(
