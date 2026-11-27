@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Cloudflare Workers, Wrangler 4, Hono 4, D1, R2, Resend's HTTP API, Vitest 5 with `@cloudflare/vitest-plugin`, `uqr`. No new packages.
 
-**Verified:** On 2026-11-26 every code block in this plan was extracted into a throwaway folder outside the repository, on top of a copy of `main`, and run task by task. Each task's new tests failed before its code was added and passed after. The full test suite and the type check passed at the end of every task, ending at 211 tests. The migration was applied to a local database that already held Phase 1 rows, and kept every tag and counter. The demo build bundled. A local server then ran the whole flow in a browser: tap, sign in with a code, the setup form, the photo script shrinking a 4000 by 3000 picture to 1600 by 1200 and uploading it, confirm, and a logged visit marked verified on site. Nothing from that run is in the repository.
+**Verified:** On 2026-11-26 every code block in this plan was extracted into a throwaway folder outside the repository, on top of a copy of `main`, and run task by task. Each task's new tests failed before its code was added and passed after. The full test suite and the type check passed at the end of every task, ending at 211 tests. During execution, task reviews added two tests (Tasks 8 and 10, so the totals from Task 8 on read one or two higher than first planned), and the final security review added three more, for 216 in all. Each change is recorded under its task. The migration was applied to a local database that already held Phase 1 rows, and kept every tag and counter. The demo build bundled. A local server then ran the whole flow in a browser: tap, sign in with a code, the setup form, the photo script shrinking a 4000 by 3000 picture to 1600 by 1200 and uploading it, confirm, and a logged visit marked verified on site. Nothing from that run is in the repository.
 
 **Spec:** [Stage 0 demo design](../specs/2026-11-26-stage-0-demo-design.md), sections 6, 7, 8.1 to 8.3, 9, 11, 12 and 13. Where this plan and the spec disagree, the spec wins and the plan must be corrected, except for the decisions listed under "Decisions this plan makes", which the founder approves with this plan.
 
@@ -3209,7 +3209,7 @@ export async function recentPlaces(db: D1Database, personId: string): Promise<Re
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 168 tests, including 10 in `test/things.test.ts`.
+Expected: PASS, 169 tests, including 10 in `test/things.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -3651,7 +3651,7 @@ export default app;
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 179 tests, including 11 in `test/photos.test.ts`.
+Expected: PASS, 180 tests, including 11 in `test/photos.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -4583,7 +4583,7 @@ export default app;
 - [ ] **Step 5: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 195 tests, including 17 in `test/setup.test.ts`.
+Expected: PASS, 197 tests, including 17 in `test/setup.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
@@ -5382,7 +5382,7 @@ export default app;
 - [ ] **Step 4: Run every test and the type check**
 
 Run: `npm test`
-Expected: PASS, 211 tests, including 15 in `test/system.test.ts` and 1 in `test/scenes.test.ts`.
+Expected: PASS, 213 tests, including 15 in `test/system.test.ts` and 1 in `test/scenes.test.ts`.
 
 Run: `npm run typecheck`
 Expected: exits 0.
