@@ -7,7 +7,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "types": "wrangler types",
-    "deploy:demo": "wrangler deploy --env demo"
+    "deploy:demo": "wrangler deploy --env demo",
+    "seed": "node --experimental-strip-types --no-warnings scripts/seed-demo.mjs"
   },
   "dependencies": {
     "hono": "^4.13.23",
