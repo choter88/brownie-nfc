@@ -1,0 +1,76 @@
+// Sessions (spec section 8.1): a cookie named sid that lasts 90 days and is renewed on use.
+// Only a hash of the cookie token is stored.
+
+import type { Context } from "hono";
+import { getCookie } from "hono/cookie";
+import { randomToken, sha256Hex } from "../bytes";
+import { clearAppCookie, setAppCookie } from "../cookies";
+import type { AppEnv } from "../env";
+
+const COOKIE = "sid";
+const DAY = 86_400_000;
+const SESSION_DAYS = 90;
+
+/** The signed-in person. providerId is the provider they work for, or null. */
+export type SignedIn = { personId: string; email: string; name: string | null; providerId: string | null };
+
+/** The person with this address, created on first sign-in. */
+export async function findOrCreatePerson(db: D1Database, email: string): Promise<{ id: string; name: string | null }> {
+  await db
+    .prepare("INSERT INTO people (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING")
+    .bind(crypto.randomUUID(), email, Date.now())
+    .run();
+  return (await db.prepare("SELECT id, name FROM people WHERE email = ?").bind(email).first<{ id: string; name: string | null }>())!;
+}
+
+/** Stores a new session and returns its token. Tests use this directly to sign someone in. */
+export async function createSession(db: D1Database, personId: string): Promise<string> {
+  const token = randomToken();
+  const now = Date.now();
+  await db.batch([
+    // Expired sessions are useless, so each new one clears them out.
+    db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now),
+    db
+      .prepare("INSERT INTO sessions (token_hash, person_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(await sha256Hex(token), personId, now, now, now + SESSION_DAYS * DAY),
+  ]);
+  return token;
+}
+
+export async function startSession(c: Context<AppEnv>, personId: string): Promise<void> {
+  setAppCookie(c, COOKIE, await createSession(c.env.DB, personId), SESSION_DAYS * 86_400);
+}
+
+/** The signed-in person for this request, or null. Renews the 90 days at most once a day, so most requests write nothing. */
+export async function signedIn(c: Context<AppEnv>): Promise<SignedIn | null> {
+  const token = getCookie(c, COOKIE);
+  if (!token) return null;
+  const hash = await sha256Hex(token);
+  const now = Date.now();
+
+  const row = await c.env.DB.prepare(
+    `SELECT p.id AS personId, p.email, p.name, m.provider_id AS providerId, s.last_seen_at
+     FROM sessions s
+     JOIN people p ON p.id = s.person_id
+     LEFT JOIN provider_members m ON m.person_id = p.id
+     WHERE s.token_hash = ? AND s.expires_at > ?`,
+  )
+    .bind(hash, now)
+    .first<SignedIn & { last_seen_at: number }>();
+  if (!row) return null;
+
+  if (now - row.last_seen_at > DAY) {
+    await c.env.DB.prepare("UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?")
+      .bind(now, now + SESSION_DAYS * DAY, hash)
+      .run();
+    setAppCookie(c, COOKIE, token, SESSION_DAYS * 86_400);
+  }
+  const { last_seen_at: _, ...person } = row;
+  return person;
+}
+
+export async function endSession(c: Context<AppEnv>): Promise<void> {
+  const token = getCookie(c, COOKIE);
+  if (token) await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256Hex(token)).run();
+  clearAppCookie(c, COOKIE);
+}
