@@ -61,21 +61,21 @@ Done on 2026-11-27. On the deployed demo a signed-in tech set up a tag with a ph
 
 ## Notes carried into Phase 3
 
-- **Log time.** The first verified visit took 44 seconds from tap to Confirm, against the 30-second target. Time it again with a practised hand before Phase 4 adds the AI step.
-- **Open security hardening, safe until strangers can sign in:** remove photos never attached to anything, read uploads with a size cap even when no size is declared, stop a stranger from blocking someone's sign-in for 15 minutes, and end an older session when the same person signs in again. All matter once Phase 3 sends codes to any address.
-- **Indexes** on `things(place_id)`, `places(owner_person_id)` and `sessions(person_id)`, for the homeowner and provider pages.
-- **A product question.** A provider's tech who owns the home gets the owner view, and the owner view cannot log visits. Decide whether a solo contractor logging on their own home matters.
-- **The lock file is out of step with `package.json`,** so `npm ci` fails. `npm install` works. Refresh the lock file in its own commit.
-- **Not recorded in the iPhone check:** the iOS version, whether the phone offered to fill in the emailed code, and dictation.
-
-## Notes carried into Phase 3
-
 From the provider value changes approved on 2026-11-26 ([proposal](../specs/2026-11-26-stage-0-provider-value-changes.md)).
 
 - **Start after Phase 2 merges.** Two changes touch Phase 2's finished work: the "This is a new install" checkbox on the setup page, and kinds version 2. Make them on Phase 3's branch, not Phase 2's.
 - **One additive migration:** seed kinds version 2 and add `places.reminders_off_at`. The `logs` table already accepts the new entry types.
 - **Phase 2's setup form shows every kind's fields at once,** so "Filter size" would appear for a water heater and be dropped on save. Decide whether to show fields per kind.
 - **The demo data script (Phase 4)** needs a system due in the next 60 days and a new install awaiting registration, so scene 5 and the warranty line have something to show.
+
+From Phase 2's reviews and its iPhone check (2026-11-27).
+
+- **Log time.** The first verified visit took 44 seconds from tap to Confirm, against the 30-second target. Time it again with a practised hand before Phase 4 adds the AI step.
+- **Open security hardening, safe until strangers can sign in:** remove photos never attached to anything, read uploads with a size cap even when no size is declared, stop a stranger from blocking someone's sign-in for 15 minutes, and end an older session when the same person signs in again. All matter once Phase 3 sends codes to any address.
+- **Indexes** on `things(place_id)`, `places(owner_person_id)` and `sessions(person_id)`, for the homeowner and provider pages.
+- **A product question.** A provider's tech who owns the home gets the owner view, and the owner view cannot log visits. Decide whether a solo contractor logging on their own home matters.
+- **The lock file is out of step with `package.json`,** so `npm ci` fails. `npm install` works. Refresh the lock file in its own commit.
+- **Not recorded in the iPhone check:** the iOS version, whether the phone offered to fill in the emailed code, and dictation.
 
 ## Notes carried into Stage 1
 
