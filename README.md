@@ -34,3 +34,10 @@ npx wrangler d1 migrations apply DB --local
 ```
 
 Run the same command again whenever a new file appears in `migrations/`. Without it, the first tap fails with "no such table".
+
+## The deployed demo
+
+- Address: https://tap-demo.peter-hyung-cho.workers.dev
+- Simulator: add `/sim` to the address. It needs the admin token.
+- Publish a new version: `npm run deploy:demo`
+- Apply new database migrations first when there are any: `npx wrangler d1 migrations apply DB --env demo --remote`
