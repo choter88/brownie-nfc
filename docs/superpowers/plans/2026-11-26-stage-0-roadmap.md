@@ -23,13 +23,15 @@ The reason is accuracy. A detailed plan contains the actual code. Code for Phase
 
 Phase 1 plan: [2026-11-26-phase-1-tag-identity.md](2026-11-26-phase-1-tag-identity.md)
 
+Phase 2 plan: [2026-11-26-phase-2-accounts-records.md](2026-11-26-phase-2-accounts-records.md)
+
 ## What each phase needs from you
 
 | Phase | Your part | Cost |
 |---|---|---|
 | 1 | Sign in to Cloudflare once from the terminal. Run two commands that create secrets, so they never pass through the AI. Scan a QR with your iPhone and the borrowed Android phone. Decide whether to keep a private copy of the code on GitHub | $0 |
-| 2 | Decide the demo provider's name and which of your email addresses play the tech and the provider office. Probably buy a domain so sign-in codes can be emailed | About $10 to $15 a year for the domain |
-| 3 | Play the homeowner on a second email address | $0 |
+| 2 | Decided on 2026-11-26: the provider is "Demo Heating & Air", your main address plays the tech, and the same address with +office plays the office. Turn on R2 in the Cloudflare dashboard, create a Resend account with your main address, load the demo provider with one command, and do the iPhone check | $0. Turning on R2 may ask for a card on file |
+| 3 | Play the homeowner on a second email address. Buy a domain and verify it with Resend, so sign-in codes and invites reach addresses other than yours | About $10 to $15 a year for the domain |
 | 4 | Create a Claude API account and add a few dollars of credit. Photograph the labels on your own equipment for the accuracy check. Choose the model from the timing results | A few dollars of API credit |
 
 ## Order and dependencies
@@ -43,6 +45,8 @@ Done on 2026-11-26 and merged into `main`. The demo runs at https://tap-demo.pet
 ## Notes carried into Phase 2
 
 These came out of Phase 1's reviews and live checks. The Phase 2 plan should settle each one or say why it waits.
+
+The Phase 2 plan settles each one in its section "How this plan settles the notes carried from Phase 1".
 
 - **One tap pass per browser.** Tapping a second system replaces the first pass. Check this suits a tech servicing two systems in one visit.
 - **The iPhone camera did not keep the pass between scans.** The "tap, then sign in" flow relies on the pass surviving, so check camera links, and later real NFC taps, before relying on it. Details are in the measurements file.
