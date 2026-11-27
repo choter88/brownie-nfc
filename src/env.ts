@@ -1,9 +1,13 @@
-/** Everything the program receives from its environment (spec section 4.5). */
-export type Bindings = {
-  DB: D1Database;
-  TAP_LIMITER: RateLimit;
-  ENV: "local" | "demo" | "production";
-  TAP_PASS_MINUTES: string;
+/**
+ * Everything the program receives from its environment (spec section 4.5).
+ *
+ * Bindings and settings declared in wrangler.jsonc come from the `Env` type that `npm run types`
+ * writes to worker-configuration.d.ts, so this file cannot drift from the configuration. Secrets
+ * are not declared in wrangler.jsonc, so they are listed here, optional because any may be unset.
+ */
+export type Bindings = Omit<Env, "ENV" | "TAG_MASTER_V0" | "ADMIN_TOKEN"> & {
+  /** A plain string on purpose: any value other than "local" or "demo" counts as production. */
+  ENV: string;
   /** Optional. When unset, tag links use the address the request came in on. */
   TAG_LINK_BASE?: string;
   TAG_MASTER_V0?: string;
