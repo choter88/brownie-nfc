@@ -18,7 +18,7 @@ The reason is accuracy. A detailed plan contains the actual code. Code for Phase
 |---|---|---|
 | 1. Tag identity | The project itself, tap verification, key derivation, the tag registry, tap passes, the simulator, and a first deployment | On the deployed demo you press "Tap" in the simulator, scan the QR with your phone, and the phone shows "Verified tap". Scanning the same code again shows it as not verified |
 | 2. Accounts and records | Sign-in by email code, the demo provider and tech, the access rules, the system page, tag setup and visit logging with typed fields and photos | A tech can set up a tag and log a visit end to end, typing the details by hand |
-| 3. Homeowner side | The handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's list of homes | All four demo scenes work, without AI |
+| 3. Homeowner side | The handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's list of homes, kinds version 2 with filter size and quick checks, next due dates, warranty registration, and tune-up reminders with a stop link | All five demo scenes work, without AI |
 | 4. AI and demo readiness | The label reader, note to card, fallbacks, the daily cap, the model timing comparison, remaining rate limits, the phone checklist, the demo data script | The finished Stage 0 demo, ready to show a provider |
 
 Phase 1 plan: [2026-11-26-phase-1-tag-identity.md](2026-11-26-phase-1-tag-identity.md)
@@ -31,7 +31,7 @@ Phase 2 plan: [2026-11-26-phase-2-accounts-records.md](2026-11-26-phase-2-accoun
 |---|---|---|
 | 1 | Sign in to Cloudflare once from the terminal. Run two commands that create secrets, so they never pass through the AI. Scan a QR with your iPhone and the borrowed Android phone. Decide whether to keep a private copy of the code on GitHub | $0 |
 | 2 | Decided on 2026-11-26: the provider is "Demo Heating & Air", your main address plays the tech, and the same address with +office plays the office. Turn on R2 in the Cloudflare dashboard, create a Resend account with your main address, load the demo provider with one command, and do the iPhone check | $0. Turning on R2 may ask for a card on file |
-| 3 | Play the homeowner on a second email address. Buy a domain and verify it with Resend, so sign-in codes and invites reach addresses other than yours | About $10 to $15 a year for the domain |
+| 3 | Play the homeowner on a second email address. Buy a domain and verify it with Resend, so sign-in codes and invites reach addresses other than yours. Confirm the gift wording on the handoff and the quick-check wording | About $10 to $15 a year for the domain |
 | 4 | Create a Claude API account and add a few dollars of credit. Photograph the labels on your own equipment for the accuracy check. Choose the model from the timing results | A few dollars of API credit |
 
 ## Order and dependencies
@@ -58,6 +58,15 @@ The Phase 2 plan settles each one in its section "How this plan settles the note
 - **Expired tap passes are never deleted.** Add a cleanup when convenient.
 - **The temporary `/setup` page says "not active" for an active tag.** Phase 2 replaces it.
 - **Processor time on the free plan.** The simulator's link page uses 12 to 25 ms after a pause, against a 10 ms limit. Re-measure before the first provider meeting.
+
+## Notes carried into Phase 3
+
+From the provider value changes approved on 2026-11-26 ([proposal](../specs/2026-11-26-stage-0-provider-value-changes.md)).
+
+- **Start after Phase 2 merges.** Two changes touch Phase 2's finished work: the "This is a new install" checkbox on the setup page, and kinds version 2. Make them on Phase 3's branch, not Phase 2's.
+- **One additive migration:** seed kinds version 2 and add `places.reminders_off_at`. The `logs` table already accepts the new entry types.
+- **Phase 2's setup form shows every kind's fields at once,** so "Filter size" would appear for a water heater and be dropped on save. Decide whether to show fields per kind.
+- **The demo data script (Phase 4)** needs a system due in the next 60 days and a new install awaiting registration, so scene 5 and the warranty line have something to show.
 
 ## Notes carried into Stage 1
 
