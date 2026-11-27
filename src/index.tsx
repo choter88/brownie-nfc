@@ -4,6 +4,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { Layout } from "./pages/layout";
 import { tagRoutes } from "./tags/routes";
+import { simRoutes } from "./tags/simulator";
 
 const app = new Hono<AppEnv>();
 
@@ -47,5 +48,6 @@ app.get("/", (c) =>
 );
 
 app.route("/", tagRoutes);
+app.route("/", simRoutes);
 
 export default app;
