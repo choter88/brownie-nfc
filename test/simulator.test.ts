@@ -118,3 +118,24 @@ describe("the /sim pages", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("simulator guards", () => {
+  it("does not accept a forged admin cookie", async () => {
+    const cookie = `admin=${"0".repeat(64)}`;
+    const page = await app.request(`${BASE}/sim`, { headers: { cookie } }, env);
+    expect(await page.text()).not.toContain("New blank tag");
+    const { headers, ...rest } = form({});
+    const res = await app.request(`${BASE}/sim/tags`, { ...rest, headers: { ...headers, cookie } }, env);
+    expect(res.status).toBe(403);
+  });
+
+  it("returns 404 when tapping a UID that is not a simulated tag", async () => {
+    const { headers, ...rest } = form({});
+    const res = await app.request(
+      `${BASE}/sim/tags/FF0000000000AB/tap`,
+      { ...rest, headers: { ...headers, cookie: await unlock() } },
+      env,
+    );
+    expect(res.status).toBe(404);
+  });
+});

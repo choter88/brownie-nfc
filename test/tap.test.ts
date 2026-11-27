@@ -158,3 +158,54 @@ describe("tap passes (spec section 5.7)", () => {
     expect(row?.token_hash).not.toBe(token);
   });
 });
+
+describe("more tap outcomes", () => {
+  const activate = (uid: string) =>
+    env.DB.prepare("UPDATE tags SET status = 'active', thing_id = 'thing-2' WHERE uid = ?").bind(uid).run();
+
+  it("sends security headers", async () => {
+    const { uid, ip } = await newTag();
+    const res = await get(await signedLink(uid, 1), ip);
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(res.headers.get("strict-transport-security")).toContain("max-age");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+  });
+
+  it("sends an active tag reached by a QR link to its page with no pass", async () => {
+    const { uid, ip } = await newTag();
+    await activate(uid);
+    const res = await get(formatTagLink(BASE, uid), ip);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/s/thing-2");
+    expect(tapCookie(res)).toBeNull();
+  });
+
+  it("sends an active tag with a wrong signature to its page with no pass", async () => {
+    const { uid, ip } = await newTag();
+    await activate(uid);
+    const res = await get(formatTagLink(BASE, uid, 3, "0000000000000000"), ip);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/s/thing-2");
+    expect(tapCookie(res)).toBeNull();
+    expect((await getTag(env.DB, uid))?.last_counter).toBe(0);
+  });
+
+  it("marks the cookie Secure in demo but not in local", async () => {
+    const demo = await newTag();
+    const link = (await signedLink(demo.uid, 1)).replace(BASE, "https://localhost");
+    const res = await app.request(link, { headers: { "cf-connecting-ip": demo.ip } }, { ...env, ENV: "demo" });
+    expect(res.headers.get("set-cookie")).toMatch(/Secure/i);
+
+    const local = await newTag();
+    const res2 = await get(await signedLink(local.uid, 1), local.ip);
+    expect(res2.headers.get("set-cookie")).not.toMatch(/Secure/i);
+  });
+
+  it("gives a pass to only one of two simultaneous requests with the same link", async () => {
+    const { uid, ip } = await newTag();
+    const link = await signedLink(uid, 1);
+    const results = await Promise.all([get(link, ip), get(link, ip)]);
+    expect(results.filter((res) => tapCookie(res) !== null)).toHaveLength(1);
+  });
+});

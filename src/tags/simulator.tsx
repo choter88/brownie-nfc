@@ -108,7 +108,7 @@ simRoutes.get("/sim", async (c) => {
   if (!(await isUnlocked(c))) return c.html(<UnlockPage />);
 
   const { results } = await c.env.DB.prepare(
-    "SELECT t.uid, t.status, t.last_counter, s.counter FROM sim_tags s JOIN tags t ON t.uid = s.uid ORDER BY t.created_at DESC",
+    "SELECT t.uid, t.status, t.last_counter, s.counter FROM sim_tags s JOIN tags t ON t.uid = s.uid ORDER BY t.created_at DESC, t.rowid DESC",
   ).all<{ uid: string; status: string; last_counter: number; counter: number }>();
 
   return c.html(
