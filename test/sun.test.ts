@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bytesToHex, hexToBytes } from "../src/bytes";
-import { expectedMac, verifyMac } from "../src/tags/sun";
+import { expectedMac, sessionKey, verifyMac } from "../src/tags/sun";
 
 // Spec Appendix A.2. Never edit the expected values.
 const ZERO_KEY = new Uint8Array(16);
@@ -46,5 +46,26 @@ describe("verifyMac", () => {
 
   it("rejects a MAC of the wrong length", async () => {
     expect(await verifyMac(ZERO_KEY, uid, 61, hexToBytes("94EED9EE653370"))).toBe(false);
+  });
+});
+
+describe("sessionKey", () => {
+  it.each([
+    ["5ACE7E50AB65D5D51FD5BF5A16B8205B", "04C767F2066180", 1, "3A3E8110E05311F7A3FCF0D969BF2B48"],
+    ["00000000000000000000000000000000", "04DE5F1EACC040", 61, "3FB5F6E3A807A03D5E3570ACE393776F"],
+    ["00000000000000000000000000000000", "041E3C8A2D6B80", 6, "C16F8EAA1A08E2736E718F1F1FDEF0A2"],
+    ["C4C23121B19AF6FB773C1BD5409085C6", "04DE5F1EACC040", 1, "8CA36D7A23AAAF082A87B5AB5635F076"],
+  ])("key %s, UID %s, counter %i", async (key, uid, counter, expected) => {
+    expect(bytesToHex(await sessionKey(hexToBytes(key), hexToBytes(uid), counter))).toBe(expected);
+  });
+});
+
+describe("expectedMac with large counters (zero key)", () => {
+  it.each([
+    [256, "E48779655BECC340"],
+    [74565, "28B9276CF7C60A3C"],
+    [16777215, "A1C2AB3FCAE5BCF9"],
+  ])("counter %i", async (counter, expected) => {
+    expect(bytesToHex(await expectedMac(ZERO_KEY, hexToBytes("04DE5F1EACC040"), counter))).toBe(expected);
   });
 });
