@@ -11,7 +11,7 @@ import { bytesToHex, hexToBytes, sha256Hex, timingSafeEqual } from "../bytes";
 import { isTestEnv, type AppEnv, type Bindings } from "../env";
 import { Layout } from "../pages/layout";
 import { deriveTagKey } from "./keys";
-import { formatTagLink } from "./link";
+import { formatTagLink, parseTagLink } from "./link";
 import { registerTag } from "./registry";
 import { expectedMac } from "./sun";
 
@@ -154,17 +154,34 @@ simRoutes.post("/sim/tags", async (c) => {
   return c.redirect("/sim", 303);
 });
 
+function tagLinkBase(c: Context<AppEnv>): string {
+  return c.env.TAG_LINK_BASE || new URL(c.req.url).origin;
+}
+
+// Tap counts one read, then sends the browser to a plain page for that link. Going back or
+// reloading then shows the same link again instead of submitting the Tap button a second time.
 simRoutes.post("/sim/tags/:uid/tap", async (c) => {
   if (!(await isUnlocked(c))) return forbidden(c);
 
-  const base = c.env.TAG_LINK_BASE || new URL(c.req.url).origin;
-  const link = await simulateTap(c.env, base, c.req.param("uid").toUpperCase());
+  const uid = c.req.param("uid").toUpperCase();
+  const link = await simulateTap(c.env, tagLinkBase(c), uid);
   if (!link) return c.notFound();
+
+  return c.redirect(`/sim/tags/${uid}/link${new URL(link).search}`, 303);
+});
+
+simRoutes.get("/sim/tags/:uid/link", async (c) => {
+  if (!(await isUnlocked(c))) return c.html(<UnlockPage />);
+
+  const parsed = parseTagLink(c.req.param("uid"), new URL(c.req.url).searchParams);
+  if (!parsed || parsed.counter === undefined || parsed.mac === undefined) return c.notFound();
+  const link = formatTagLink(tagLinkBase(c), parsed.uid, parsed.counter, parsed.mac);
 
   return c.html(
     <Layout title="Simulated tap">
       <h1>Simulated tap</h1>
       <p>Scan this with a phone camera, or open the link on this device. It works once.</p>
+      <p>Going back or reloading shows this same link. For a new one, press Tap in the simulator.</p>
       <div class="qr">{raw(renderSVG(link, { ecc: "M", border: 2 }))}</div>
       <p class="link">{link}</p>
       <p>

@@ -99,10 +99,44 @@ describe("the /sim pages", () => {
     const uid = list.match(/FF[0-9A-F]{12}/)![0];
 
     const tapped = await app.request(`${BASE}/sim/tags/${uid}/tap`, withCookie(form({})), env);
-    expect(tapped.status).toBe(200);
-    const page = await tapped.text();
+    expect(tapped.status).toBe(303);
+    const location = tapped.headers.get("location")!;
+    expect(location).toMatch(new RegExp(`^/sim/tags/${uid}/link\\?c=000001&m=[0-9A-F]{16}$`));
+
+    const page = await (await app.request(`${BASE}${location}`, withCookie({}), env)).text();
     expect(page).toContain(`${BASE}/1/${uid}?c=000001&amp;m=`);
     expect(page).toContain("<svg");
+  });
+
+  it("shows the same link again on reload or Back, without counting another tap", async () => {
+    const cookie = await unlock();
+    const uid = await createSimTag(env);
+    const { headers, ...rest } = form({});
+    const tapped = await app.request(`${BASE}/sim/tags/${uid}/tap`, { ...rest, headers: { ...headers, cookie } }, env);
+    expect(tapped.status).toBe(303);
+    const location = tapped.headers.get("location")!;
+
+    const first = await (await app.request(`${BASE}${location}`, { headers: { cookie } }, env)).text();
+    expect(first).toContain(`${BASE}/1/${uid}?c=000001&amp;m=`);
+    const again = await (await app.request(`${BASE}${location}`, { headers: { cookie } }, env)).text();
+    expect(again).toBe(first);
+
+    const chip = await env.DB.prepare("SELECT counter FROM sim_tags WHERE uid = ?").bind(uid).first<{ counter: number }>();
+    expect(chip?.counter).toBe(1);
+  });
+
+  it("asks for the admin token before showing a link page", async () => {
+    const res = await app.request(`${BASE}/sim/tags/FF0000000000AC/link?c=000001&m=0011223344556677`, {}, env);
+    const body = await res.text();
+    expect(body).toContain("Admin token");
+    expect(body).not.toContain("<svg");
+  });
+
+  it("returns 404 for a link page without a well-formed signed link", async () => {
+    const cookie = await unlock();
+    for (const path of ["/sim/tags/FF0000000000AC/link", "/sim/tags/FF0000000000AC/link?c=1&m=2", "/sim/tags/nope/link?c=000001&m=0011223344556677"]) {
+      expect((await app.request(`${BASE}${path}`, { headers: { cookie } }, env)).status).toBe(404);
+    }
   });
 
   it("rejects a form posted from another site", async () => {
