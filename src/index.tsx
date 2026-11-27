@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { Layout } from "./pages/layout";
 import { photoRoutes } from "./records/photos";
+import { setupRoutes } from "./records/setup";
 import { signinRoutes } from "./signin/routes";
 import { tagRoutes } from "./tags/routes";
 import { simRoutes } from "./tags/simulator";
@@ -54,6 +55,7 @@ app.route("/", tagRoutes);
 app.route("/", simRoutes);
 app.route("/", signinRoutes);
 app.route("/", photoRoutes);
+app.route("/", setupRoutes);
 
 app.notFound((c) =>
   c.html(
