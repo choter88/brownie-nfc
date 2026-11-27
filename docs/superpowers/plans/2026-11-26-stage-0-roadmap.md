@@ -42,22 +42,31 @@ The phases run in order. Phase 2 needs the tap passes from Phase 1. Phase 3 need
 
 Done on 2026-11-26 and merged into `main`. The demo runs at https://tap-demo.peter-hyung-cho.workers.dev, and results are in [docs/measurements.md](../../measurements.md).
 
-## Notes carried into Phase 2
+## Phase 2 status
 
-These came out of Phase 1's reviews and live checks. The Phase 2 plan should settle each one or say why it waits.
+Done on 2026-11-27. On the deployed demo a signed-in tech set up a tag with a photo and logged visits verified on site, from an iPhone. Results are in [docs/measurements.md](../../measurements.md). The plan records each change made during execution under its task.
 
-The Phase 2 plan settles each one in its section "How this plan settles the notes carried from Phase 1".
+## Notes carried into Phase 2, settled
 
-- **One tap pass per browser.** Tapping a second system replaces the first pass. Check this suits a tech servicing two systems in one visit.
-- **The iPhone camera did not keep the pass between scans.** The "tap, then sign in" flow relies on the pass surviving, so check camera links, and later real NFC taps, before relying on it. Details are in the measurements file.
-- **`tags.thing_id` has no foreign key.** SQLite cannot add one later without rebuilding the table, so decide in Phase 2's first migration.
-- **Cookie settings are written twice,** for the tap pass and the simulator. The sign-in cookie would be a third copy, so share one helper.
-- **`src/env.ts` repeats the `Env` type that `wrangler types` generates.** The two will drift as file storage and new secrets are added.
-- **The error page passes every framework error through unchanged, server errors included.** Limit that to errors below 500.
-- **A rejected cross-site form shows the plain text "Forbidden".** Give it a plain-words page when the first real form arrives.
-- **Expired tap passes are never deleted.** Add a cleanup when convenient.
-- **The temporary `/setup` page says "not active" for an active tag.** Phase 2 replaces it.
-- **Processor time on the free plan.** The simulator's link page uses 12 to 25 ms after a pause, against a 10 ms limit. Re-measure before the first provider meeting.
+- ~~One tap pass per browser.~~ Kept on purpose. Tapping, logging, then tapping the next system is never affected. A visit logged on an older tap shows "Not verified on site" and one more tap fixes it.
+- ~~The iPhone camera did not keep the pass between scans.~~ Checked on 2026-11-27: the iPhone kept the pass through sign-in, and kept the sign-in between camera scans.
+- ~~`tags.thing_id` has no foreign key.~~ Added by migration 0002, which rebuilt the table and kept every tag and counter.
+- ~~Cookie settings are written twice.~~ One helper, `src/cookies.ts`.
+- ~~`src/env.ts` repeats the generated `Env` type.~~ `Bindings` is now built from it.
+- ~~The error page passes every framework error through.~~ Only refusals below 500 keep their own response.
+- ~~A rejected cross-site form shows "Forbidden".~~ It shows a page in plain words.
+- ~~Expired tap passes are never deleted.~~ Each new pass clears them. Sign-in codes and sessions are cleared the same way.
+- ~~The temporary `/setup` page.~~ Replaced by the real setup page.
+- **Processor time on the free plan.** Still open. The system page used 20 and 24 ms on its first loads, against a 10 ms limit. Re-measure before the first provider meeting.
+
+## Notes carried into Phase 3
+
+- **Log time.** The first verified visit took 44 seconds from tap to Confirm, against the 30-second target. Time it again with a practised hand before Phase 4 adds the AI step.
+- **Open security hardening, safe until strangers can sign in:** remove photos never attached to anything, read uploads with a size cap even when no size is declared, stop a stranger from blocking someone's sign-in for 15 minutes, and end an older session when the same person signs in again. All matter once Phase 3 sends codes to any address.
+- **Indexes** on `things(place_id)`, `places(owner_person_id)` and `sessions(person_id)`, for the homeowner and provider pages.
+- **A product question.** A provider's tech who owns the home gets the owner view, and the owner view cannot log visits. Decide whether a solo contractor logging on their own home matters.
+- **The lock file is out of step with `package.json`,** so `npm ci` fails. `npm install` works. Refresh the lock file in its own commit.
+- **Not recorded in the iPhone check:** the iOS version, whether the phone offered to fill in the emailed code, and dictation.
 
 ## Notes carried into Stage 1
 

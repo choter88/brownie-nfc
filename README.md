@@ -14,6 +14,7 @@ A tag on a home system opens that system's record. This repository holds the Sta
 | `npm run dev` | Runs the app on this computer at http://localhost:8787 |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run deploy:demo` | Publishes the demo to Cloudflare |
+| `npm run seed -- <local or demo> "<provider name>" <tech email> <office email>` | Loads the demo provider, its tech and its office. Running it again renames the provider or changes the addresses |
 
 ## Local secrets
 
@@ -35,9 +36,23 @@ npx wrangler d1 migrations apply DB --local
 
 Run the same command again whenever a new file appears in `migrations/`. Without it, the first tap fails with "no such table".
 
+## Signing in on this computer
+
+Load a demo provider once, with made-up addresses:
+
+```bash
+npm run seed -- local "Demo Heating & Air" tech@example.com tech+office@example.com
+```
+
+Then sign in at http://localhost:8787/signin as `tech@example.com`. Nothing is emailed on this computer. The code appears in the terminal running `npm run dev`, in a line that starts `{"event":"email"`.
+
+Photos are kept in a local copy of the photo storage, next to the local database.
+
 ## The deployed demo
 
 - Address: https://tap-demo.peter-hyung-cho.workers.dev
 - Simulator: add `/sim` to the address. It needs the admin token.
 - Publish a new version: `npm run deploy:demo`
 - Apply new database migrations first when there are any: `npx wrangler d1 migrations apply DB --env demo --remote`
+- Sign-in codes are emailed through Resend from its test sender, which delivers only to the address the Resend account was made with. Phase 3 adds a domain so anyone can receive them.
+- Photos are stored in the R2 bucket `tap-demo-photos`.

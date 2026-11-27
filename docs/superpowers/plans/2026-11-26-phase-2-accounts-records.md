@@ -5406,6 +5406,8 @@ git commit -m "Add the system page and visit logging, with an end-to-end scene t
 
 ### Task 12: Deploy, check on the iPhone, measure and record
 
+Change recorded during execution (2026-11-27): step 7.7 expected "Not verified on site" after scanning the same QR code again. That was wrong. The server refuses the repeated link, but the browser still holds the valid pass from the fresh scan for 30 minutes, so the page still says "Verified on site". Before applying migration 0002, the demo database was checked read-only (4 blank tags, none linked) and a Time Travel restore point was noted.
+
 This task changes things outside this computer. Each step that does so needs the founder's yes at the time. The founder runs the steps that involve secrets or their own email addresses, in their own terminal, so those never pass through the conversation.
 
 **Files:**

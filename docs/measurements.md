@@ -66,3 +66,44 @@ The QR drawing now happens on the link page: 12 and 15 ms of processor time in t
 ### Open question for Phase 2
 
 On the iPhone, the second scan of a camera QR code showed "Not verified", so that browser did not have the pass from the first scan. On a computer, the pass was kept. Phase 2 relies on the pass surviving sign-in after a tap, so check whether links opened from the iPhone camera, and later from a real NFC tap, keep the same browser storage between opens.
+
+## Phase 2 on the deployed demo
+
+- Date measured: 2026-11-27, about 07:50 to 08:05 UTC
+- Deployed version: `f896dbcd-ac95-4b8c-8ef2-1c36e9df6353`
+- Sources: the founder's iPhone run, the demo database afterwards, and `wrangler tail` during the second round
+
+### iPhone
+
+| Check | Result |
+|---|---|
+| iOS version | Not recorded |
+| Offered to fill in the emailed code | Not recorded |
+| Setup form after sign-in, without tapping again | Yes. The tap pass survived the first sign-in |
+| Still signed in on a later camera scan | **Yes.** A second, fresh tap on the same tag opened the system page signed in, and the database holds one sign-in session in total |
+| Unit photo taken and uploaded | Yes. Stored at 566,259 bytes, so the phone shrank the camera photo before upload |
+| Dictation into the note box | Not recorded |
+| Scan to Confirm, by stopwatch, in seconds | Not recorded |
+| Tap to Confirm, from the database, in seconds | **44.4** for a visit after a fresh tap. 73.6 for the setup, including the first sign-in |
+
+Notes:
+
+- This answers the open question from Phase 1 below: links opened from the iPhone camera did keep the same browser storage between scans. The earlier "Not verified" on a second scan is not explained by this run.
+- The first visit was logged on the setup's tap (109.6 seconds after it), so it is left out of the log time.
+- The plan's step 7.7 expected "Not verified on site" after scanning the same QR code again. That was wrong: the server refuses the repeated link, but the browser still holds the valid pass from the fresh scan for 30 minutes, so the page still says "Verified on site". Phase 1 saw the same on a computer.
+- **44.4 seconds is over the 30-second target.** It is a first attempt, with the code on a laptop screen and a typed note, and it includes the note-then-card step. Watch this before Phase 4 adds the AI step.
+
+### Processor time on the new pages
+
+From the second round. Every request finished normally, and none was stopped.
+
+| Route | Samples, in ms | Median | Highest |
+|---|---|---|---|
+| `GET /1/:uid` | 13, 4 | 8.5 | 13 |
+| `GET /s/:thingId` | 20, 24, 6, 8 | 14 | 24 |
+| `GET /photo/:id` | 5, 5, 3 | 5 | 5 |
+| `POST /s/:thingId/log/draft` | 6 | 6 | 6 |
+| `POST /s/:thingId/logs` | 5 | 5 | 5 |
+| `GET /setup/:uid`, `POST /setup/:uid`, `POST /photos`, `POST /signin/code` | Not captured: they ran in the first round, before recording started | | |
+
+The system page went over the 10 ms free-plan limit twice, at 20 and 24 ms, on its first loads, then took 6 and 8 ms. That fits the startup cost seen in Phase 1. The plan decision stays with the founder. Re-measure before the first provider meeting (Phase 4), and look then at the date formatting on that page, which builds a new formatter for every entry.
