@@ -3,6 +3,7 @@ import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { Layout } from "./pages/layout";
+import { tagRoutes } from "./tags/routes";
 
 const app = new Hono<AppEnv>();
 
@@ -44,5 +45,7 @@ app.get("/", (c) =>
     </Layout>,
   ),
 );
+
+app.route("/", tagRoutes);
 
 export default app;
