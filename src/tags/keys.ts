@@ -1,7 +1,7 @@
 // Per-tag keys (spec sections 5.5 and 5.6).
 
 import { concatBytes, hexToBytes } from "../bytes";
-import type { Bindings } from "../env";
+import { isTestEnv, type Bindings } from "../env";
 
 const LABEL = new TextEncoder().encode("tagkey");
 
@@ -39,9 +39,10 @@ export async function deriveTagKey(
   slot: number,
 ): Promise<Uint8Array> {
   if (keyVersion === 0) {
-    if (env.ENV === "production") throw new Error("key version 0 is refused in production");
-    if (!env.TAG_MASTER_V0) throw new Error("TAG_MASTER_V0 is not set");
-    return tagKeyFromMaster(hexToBytes(env.TAG_MASTER_V0), 0, uid, slot);
+    if (!isTestEnv(env)) throw new Error("key version 0 is refused in production or an unknown ENV");
+    const master = env.TAG_MASTER_V0?.trim();
+    if (!master) throw new Error("TAG_MASTER_V0 is not set");
+    return tagKeyFromMaster(hexToBytes(master), 0, uid, slot);
   }
   throw new Error(`unknown key version ${keyVersion}`);
 }

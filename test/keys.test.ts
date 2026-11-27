@@ -40,6 +40,17 @@ describe("deriveTagKey (spec section 5.6)", () => {
     );
   });
 
+  it("refuses key version 0 when ENV is mistyped or missing", async () => {
+    const bad = (e: unknown) => e as Parameters<typeof deriveTagKey>[0];
+    await expect(deriveTagKey(bad({ ENV: "prod", TAG_MASTER_V0: MASTER_HEX }), 0, uid, 1)).rejects.toThrow(/production/);
+    await expect(deriveTagKey(bad({ TAG_MASTER_V0: MASTER_HEX }), 0, uid, 1)).rejects.toThrow(/production/);
+  });
+
+  it("ignores whitespace around the master", async () => {
+    const key = await deriveTagKey({ ENV: "local", TAG_MASTER_V0: MASTER_HEX + "\n" }, 0, uid, 1);
+    expect(bytesToHex(key)).toBe("C4C23121B19AF6FB773C1BD5409085C6");
+  });
+
   it("fails clearly when the master is not set", async () => {
     await expect(deriveTagKey({ ENV: "local" }, 0, uid, 1)).rejects.toThrow(/TAG_MASTER_V0/);
   });

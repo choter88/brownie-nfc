@@ -49,6 +49,24 @@ describe("the /sim pages", () => {
     expect(res.status).toBe(404);
   });
 
+  it("does not exist when ENV is mistyped or missing, or for POST /sim/tags in production", async () => {
+    for (const bad of [{ ...env, ENV: "prod" }, { ...env, ENV: undefined }] as unknown as (typeof env)[]) {
+      expect((await app.request("https://example.com/sim", {}, bad)).status).toBe(404);
+      const res = await app.request(
+        "https://example.com/sim/unlock",
+        { ...form({ token: "test-admin-token" }), headers: { origin: "https://example.com" } },
+        bad,
+      );
+      expect(res.status).toBe(404);
+    }
+    const res = await app.request(
+      "https://example.com/sim/tags",
+      { ...form({}), headers: { origin: "https://example.com" } },
+      { ...env, ENV: "production" },
+    );
+    expect(res.status).toBe(404);
+  });
+
   it("asks for the admin token before showing anything", async () => {
     const res = await app.request(`${BASE}/sim`, {}, env);
     expect(res.status).toBe(200);

@@ -10,4 +10,9 @@ export type Bindings = {
   ADMIN_TOKEN?: string;
 };
 
+/** Test keys and the simulator exist only here. Any other value, including a missing or mistyped one, counts as production. */
+export function isTestEnv(env: Pick<Bindings, "ENV">): boolean {
+  return env.ENV === "local" || env.ENV === "demo";
+}
+
 export type AppEnv = { Bindings: Bindings };

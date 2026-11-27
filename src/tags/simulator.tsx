@@ -8,7 +8,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import { raw } from "hono/html";
 import { renderSVG } from "uqr";
 import { bytesToHex, hexToBytes, sha256Hex, timingSafeEqual } from "../bytes";
-import type { AppEnv, Bindings } from "../env";
+import { isTestEnv, type AppEnv, type Bindings } from "../env";
 import { Layout } from "../pages/layout";
 import { deriveTagKey } from "./keys";
 import { formatTagLink } from "./link";
@@ -76,13 +76,13 @@ function forbidden(c: Context<AppEnv>) {
 
 export const simRoutes = new Hono<AppEnv>();
 
-// The simulator does not exist in production.
-const notInProduction = async (c: Context<AppEnv>, next: () => Promise<void>) => {
-  if (c.env.ENV === "production") return c.notFound();
+// The simulator exists only in local and demo.
+const onlyInTestEnv = async (c: Context<AppEnv>, next: () => Promise<void>) => {
+  if (!isTestEnv(c.env)) return c.notFound();
   await next();
 };
-simRoutes.use("/sim", notInProduction);
-simRoutes.use("/sim/*", notInProduction);
+simRoutes.use("/sim", onlyInTestEnv);
+simRoutes.use("/sim/*", onlyInTestEnv);
 
 simRoutes.post("/sim/unlock", async (c) => {
   const body = await c.req.parseBody();
