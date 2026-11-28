@@ -6,7 +6,7 @@ describe("home page", () => {
   it("renders with security headers and no caching", async () => {
     const res = await app.request("http://localhost/", {}, env);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("Home systems demo");
+    expect(await res.text()).toContain("Brownie");
     expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(res.headers.get("cache-control")).toBe("no-store");
   });

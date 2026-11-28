@@ -3,7 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
-import { Layout } from "./pages/layout";
+import { APP_NAME, Layout } from "./pages/layout";
 import { photoRoutes } from "./records/photos";
 import { setupRoutes } from "./records/setup";
 import { systemRoutes } from "./records/system";
@@ -45,8 +45,8 @@ app.use(async (c, next) => {
 
 app.get("/", (c) =>
   c.html(
-    <Layout title="Home systems demo">
-      <h1>Home systems demo</h1>
+    <Layout title={APP_NAME}>
+      <h1>{APP_NAME}</h1>
       <p>Tap a tag or scan its code to open a system.</p>
     </Layout>,
   ),

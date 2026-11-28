@@ -33,7 +33,7 @@ describe("the system page, by who is looking (spec section 7, rows 1 and 5 to 8)
     expect((await tap(browser, tagUid)).headers.get("location")).toBe(`/s/${thingId}`);
     const page = await (await browser.get(`/s/${thingId}`)).text();
     expect(page).toContain(`src="/photo/${unitPhotoId}"`);
-    expect(page).toContain("Maintained with Home systems demo by Test Heating.");
+    expect(page).toContain("Maintained with Brownie by Test Heating.");
     expect(page).toContain(`href="/signin?next=%2Fs%2F${thingId}"`);
     expect(page).not.toContain("SN-12345");
     expect(page).not.toContain("Make log card");
@@ -65,7 +65,7 @@ describe("the system page, by who is looking (spec section 7, rows 1 and 5 to 8)
       const browser = await signedInAs(personId);
       await tap(browser, tagUid);
       const page = await (await browser.get(`/s/${thingId}`)).text();
-      expect(page).toContain("Maintained with Home systems demo by Test Heating.");
+      expect(page).toContain("Maintained with Brownie by Test Heating.");
       expect(page).not.toContain("SN-12345");
       expect(page).not.toContain("Sign in");
     }
