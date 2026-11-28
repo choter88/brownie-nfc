@@ -5,7 +5,7 @@ import { listKinds } from "../src/records/things";
 import { getTag } from "../src/tags/registry";
 import { simulateTap } from "../src/tags/simulator";
 import { BASE, Browser, codeSentTo, signedInAs } from "./browser";
-import { FURNACE, addBlankTag, addPerson, addPhoto, addProvider, addProviderWithThing } from "./seed";
+import { FURNACE_V2, addBlankTag, addPerson, addPhoto, addProvider, addProviderWithThing } from "./seed";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 
@@ -37,7 +37,7 @@ async function techAtBlankTag(opts: { tapped?: boolean } = {}) {
 
 async function confirm(browser: Browser, uid: string, fields: Record<string, string> = {}): Promise<Response> {
   return browser.post(`/setup/${uid}`, {
-    kind_id: FURNACE,
+    kind_id: FURNACE_V2,
     field_manufacturer: "Carrier",
     field_model: "59SC5",
     field_serial: "SN-777",
@@ -107,7 +107,7 @@ describe("confirming setup (spec section 8.2)", () => {
 
     const thing = await env.DB.prepare("SELECT * FROM things WHERE id = ?").bind(thingId).first<Record<string, unknown>>();
     expect(thing).toMatchObject({
-      kind_id: FURNACE,
+      kind_id: FURNACE_V2,
       name: "Furnace",
       unit_photo_id: unit,
       label_photo_id: label,

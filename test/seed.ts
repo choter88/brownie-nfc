@@ -6,8 +6,10 @@ import { registerTag } from "../src/tags/registry";
 let serial = 0;
 const next = () => ++serial;
 
-/** The furnace kind seeded by migrations/0002_records.sql. */
+/** The furnace kind at version 1, seeded by migrations/0002_records.sql. */
 export const FURNACE = "e339d82b-e00f-428a-b941-4aa1a474ffc2";
+/** The furnace kind at version 2, seeded by migrations/0003_kinds_v2.sql. Setup offers this one. */
+export const FURNACE_V2 = "bf37e7ff-35d4-4cb5-ae14-0936740a6d09";
 
 export async function addProvider(name = "Test Heating"): Promise<string> {
   const id = crypto.randomUUID();
