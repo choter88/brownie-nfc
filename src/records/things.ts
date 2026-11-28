@@ -3,7 +3,30 @@
 import type { Access } from "../access";
 
 export type KindField = { key: string; label: string };
-export type Kind = { id: string; slug: string; name: string; fields: KindField[] };
+
+/** What a kind's definition holds (spec section 6). Version 1 has fields only. */
+export type KindDefinition = {
+  fields: KindField[];
+  /** Months between tune-ups, or null for a kind without an interval. */
+  service_every_months: number | null;
+  /** Safe checks a homeowner can make before asking for service. */
+  quick_checks: string[];
+  /** A safety line shown above the checks, such as the gas warning. */
+  warning: string | null;
+};
+
+export type Kind = { id: string; slug: string; name: string } & KindDefinition;
+
+/** Reads a definition from the database, filling in what version 1 leaves out. */
+export function readDefinition(json: string): KindDefinition {
+  const d = JSON.parse(json);
+  return {
+    fields: d.fields,
+    service_every_months: d.service_every_months ?? null,
+    quick_checks: d.quick_checks ?? [],
+    warning: d.warning ?? null,
+  };
+}
 
 /** One system with everything its page and the access rules need. */
 export type ThingRecord = {
@@ -45,7 +68,7 @@ export async function listKinds(db: D1Database): Promise<Kind[]> {
        ORDER BY rowid`,
     )
     .all<{ id: string; slug: string; name: string; definition: string }>();
-  return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, fields: JSON.parse(k.definition).fields }));
+  return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, ...readDefinition(k.definition) }));
 }
 
 export async function getThing(db: D1Database, id: string): Promise<ThingRecord | null> {

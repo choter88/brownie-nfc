@@ -10,6 +10,16 @@ describe("listKinds", () => {
     expect(kinds.map((k) => k.name)).toEqual(["Furnace", "Air conditioner", "Heat pump", "Water heater", "Boiler", "Other"]);
     expect(kinds[0].fields[2]).toEqual({ key: "serial", label: "Serial number" });
   });
+
+  it("offers version 2, with its filter size, interval, quick checks and gas line", async () => {
+    const kinds = await listKinds(env.DB);
+    const furnace = kinds.find((k) => k.slug === "furnace")!;
+    expect(furnace.fields.map((f) => f.key)).toContain("filter_size");
+    expect(furnace.service_every_months).toBe(12);
+    expect(furnace.quick_checks).toHaveLength(4);
+    expect(furnace.warning).toBe("If you smell gas, leave the home and call your gas company.");
+    expect(kinds.find((k) => k.slug === "other")).toMatchObject({ service_every_months: null, quick_checks: [], warning: null });
+  });
 });
 
 describe("getThing", () => {

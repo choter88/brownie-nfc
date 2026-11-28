@@ -24,3 +24,13 @@ td, th { text-align: left; padding: 0.4rem 0.5rem 0.4rem 0; vertical-align: midd
 .entry { border-top: 1px solid; padding: 0.75rem 0; }
 .qr svg { width: 100%; max-width: 20rem; height: auto; background: #fff; }
 .link { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+/* Setup shows a field only some kinds have once one of those kinds is chosen (spec section 8.2).
+   A browser without :has shows every field, and the server keeps only the chosen kind's.
+   ponytail: one line per kind. A new kind slug needs its own line here. */
+form:has(option:checked) .only { display: none; }
+form:has(option.k-furnace:checked) .for-furnace,
+form:has(option.k-air_conditioner:checked) .for-air_conditioner,
+form:has(option.k-heat_pump:checked) .for-heat_pump,
+form:has(option.k-water_heater:checked) .for-water_heater,
+form:has(option.k-boiler:checked) .for-boiler,
+form:has(option.k-other:checked) .for-other { display: block; }

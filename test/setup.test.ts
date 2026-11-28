@@ -92,6 +92,22 @@ describe("the setup page, by who is looking (spec section 7, rows 2 to 4)", () =
     expect(page).toContain("A new home");
     expect(page).toContain('<script src="/photo.js" defer="">');
   });
+
+  it("marks each kind and the fields only some kinds have, so the stylesheet shows the chosen kind's", async () => {
+    const { browser, uid } = await techAtBlankTag();
+    const page = await (await browser.get(`/setup/${uid}`)).text();
+    expect(page).toContain(`<option value="${FURNACE_V2}" class="k-furnace">Furnace</option>`);
+    expect(page).toMatch(/<p class="only for-furnace for-air_conditioner for-heat_pump"><label>Filter size<input name="field_filter_size"/);
+    // Fields every kind has are always shown.
+    expect(page).toMatch(/<p><label>Model<input name="field_model"/);
+  });
+
+  it("offers the new install box, off by default", async () => {
+    const { browser, uid } = await techAtBlankTag();
+    const page = await (await browser.get(`/setup/${uid}`)).text();
+    expect(page).toContain("This is a new install");
+    expect(page).toMatch(/<input type="checkbox" name="new_install" value="1"\/>/);
+  });
 });
 
 describe("confirming setup (spec section 8.2)", () => {
@@ -132,7 +148,30 @@ describe("confirming setup (spec section 8.2)", () => {
       verified_on_site: 1,
       tap_started_at: pass!.created_at,
     });
-    expect(JSON.parse(log!.card as string)).toEqual({ tag_uid: uid });
+    expect(JSON.parse(log!.card as string)).toEqual({ tag_uid: uid, new_install: false });
+  });
+
+  it("records a new install on the setup entry", async () => {
+    const { browser, uid } = await techAtBlankTag();
+    const res = await confirm(browser, uid, { new_install: "1" });
+    const thingId = res.headers.get("location")!.replace("/s/", "");
+    const log = await env.DB.prepare("SELECT card FROM logs WHERE thing_id = ? AND type = 'setup'").bind(thingId).first<{ card: string }>();
+    expect(JSON.parse(log!.card)).toEqual({ tag_uid: uid, new_install: true });
+  });
+
+  it("keeps the filter size for a furnace and drops it for a water heater", async () => {
+    const kinds = await listKinds(env.DB);
+    const waterHeater = kinds.find((k) => k.slug === "water_heater")!.id;
+    const details = async (fields: Record<string, string>) => {
+      const { browser, uid } = await techAtBlankTag();
+      const res = await confirm(browser, uid, { field_filter_size: "16x25x1", ...fields });
+      const row = await env.DB.prepare("SELECT details FROM things WHERE id = ?")
+        .bind(res.headers.get("location")!.replace("/s/", ""))
+        .first<{ details: string }>();
+      return JSON.parse(row!.details);
+    };
+    expect((await details({})).filter_size).toBe("16x25x1");
+    expect(await details({ kind_id: waterHeater })).not.toHaveProperty("filter_size");
   });
 
   it("offers the tech's recent homes and adds a system to the one chosen", async () => {
@@ -165,11 +204,12 @@ describe("confirming setup (spec section 8.2)", () => {
 
   it("keeps what was typed and explains what is missing", async () => {
     const { browser, uid } = await techAtBlankTag();
-    const res = await confirm(browser, uid, { unit_photo_id: "", field_model: "XR-15" });
+    const res = await confirm(browser, uid, { unit_photo_id: "", field_model: "XR-15", new_install: "1" });
     expect(res.status).toBe(400);
     const page = await res.text();
     expect(page).toContain("Add a photo of the unit.");
     expect(page).toContain('value="XR-15"');
+    expect(page).toMatch(/name="new_install" value="1" checked=""/);
   });
 
   it("asks for the kind, and for a year made with four digits", async () => {
@@ -274,6 +314,7 @@ describe("setUpTag (spec section 8.2, step 6)", () => {
         unitPhotoId: await addPhoto(tech.id),
         labelPhotoId: null,
         place: { label: "Second press" },
+        newInstall: false,
       });
 
     expect(await setUp()).toMatch(/^[0-9a-f-]{36}$/);
