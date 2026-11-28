@@ -4,11 +4,13 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { accessFor, canSeePhoto, type PhotoUse } from "../access";
+import { concatBytes } from "../bytes";
 import type { AppEnv, Bindings } from "../env";
 import { signedIn } from "../signin/session";
 import { getThing } from "./things";
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const DAY = 86_400_000;
 
 /** Every JPEG file starts with the bytes FF D8 FF. */
 export function isJpeg(bytes: Uint8Array): boolean {
@@ -22,6 +24,44 @@ export async function savePhoto(env: Pick<Bindings, "DB" | "PHOTOS">, personId: 
     .bind(id, personId, bytes.length, Date.now())
     .run();
   return id;
+}
+
+/** The whole body, or null as soon as it passes max bytes. Never reads further than that. */
+export async function readUpTo(body: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array | null> {
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return concatBytes(...chunks);
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+}
+
+/**
+ * Removes photos uploaded more than a day ago that were never attached to a system or a log entry:
+ * the rows first, then their files. Each upload runs it, the way each new tap pass clears expired ones.
+ */
+export async function removeStrayPhotos(env: Pick<Bindings, "DB" | "PHOTOS">, now = Date.now()): Promise<void> {
+  // ponytail: runs only when someone uploads, 50 at a time. A daily scheduled run is the upgrade if uploads ever stop for long.
+  const { results } = await env.DB.prepare(
+    `DELETE FROM photos WHERE id IN (
+       SELECT p.id FROM photos p
+       WHERE p.created_at < ?
+         AND NOT EXISTS (SELECT 1 FROM things t WHERE t.unit_photo_id = p.id OR t.label_photo_id = p.id)
+         AND NOT EXISTS (SELECT 1 FROM logs l, json_each(l.photo_ids) j WHERE j.value = p.id)
+       LIMIT 50)
+     RETURNING id`,
+  )
+    .bind(now - DAY)
+    .all<{ id: string }>();
+  if (results.length) await env.PHOTOS.delete(results.map((r) => r.id));
 }
 
 export type StoredUse = {
@@ -79,14 +119,20 @@ photoRoutes.post("/photos", async (c) => {
     return c.json({ error: "Too many photos in a minute. Wait a moment, then try again." }, 429);
   }
 
-  // Refuse early when the size is declared. The platform caps an undeclared body at 100 MB.
+  // Refuse early when the size is declared, and stop reading at the limit when it is not.
   if (Number(c.req.header("content-length") ?? 0) > MAX_PHOTO_BYTES) {
     return c.json({ error: "That photo is too large." }, 413);
   }
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.length > MAX_PHOTO_BYTES) return c.json({ error: "That photo is too large." }, 413);
+  const bytes = await readUpTo(c.req.raw.body, MAX_PHOTO_BYTES);
+  if (!bytes) return c.json({ error: "That photo is too large." }, 413);
   if (!isJpeg(bytes)) return c.json({ error: "Only JPEG photos can be added." }, 415);
 
+  try {
+    await removeStrayPhotos(c.env);
+  } catch (error) {
+    // Housekeeping never stops a tech's upload.
+    console.error(JSON.stringify({ event: "stray_photos_failed", message: String(error) }));
+  }
   return c.json({ id: await savePhoto(c.env, me.personId, bytes) }, 201);
 });
 
