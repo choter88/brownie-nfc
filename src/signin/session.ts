@@ -37,7 +37,17 @@ export async function createSession(db: D1Database, personId: string): Promise<s
   return token;
 }
 
+/**
+ * Signs this browser in. It first ends every older session of this person, so a lost phone stops
+ * working once its owner signs in on another, and ends whatever session this browser held before.
+ */
 export async function startSession(c: Context<AppEnv>, personId: string): Promise<void> {
+  // ponytail: one signed-in browser per person. If pilot techs work from two devices, keep the newest few instead.
+  const previous = getCookie(c, COOKIE);
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM sessions WHERE person_id = ?").bind(personId),
+    c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(previous ? await sha256Hex(previous) : ""),
+  ]);
   setAppCookie(c, COOKIE, await createSession(c.env.DB, personId), SESSION_DAYS * 86_400);
 }
 

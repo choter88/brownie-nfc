@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { sha256Hex } from "../src/bytes";
 import { Browser, codeSentTo, signedInAs } from "./browser";
 import { addPerson } from "./seed";
 
@@ -93,12 +94,46 @@ describe("sign-in pages (spec section 8.1)", () => {
     }
   });
 
-  it("refuses a fourth code within 15 minutes", async () => {
+  it("sends no fourth code within 15 minutes, but still takes the newest one", async () => {
     const email = newEmail();
+    // A stranger asks for three codes for someone else's address.
     for (let i = 0; i < 3; i++) expect((await new Browser().post("/signin", { email, next: "/" })).status).toBe(200);
-    const res = await new Browser().post("/signin", { email, next: "/" });
+    const newest = codeSentTo(logSpy, email);
+
+    // The owner of the address asks next. No fourth email goes out, but the code form is shown,
+    // so the newest code in their inbox still signs them in.
+    const owner = new Browser();
+    const res = await owner.post("/signin", { email, next: "/" });
     expect(res.status).toBe(429);
-    expect(await res.text()).toContain("Three codes were sent to this address");
+    const page = await res.text();
+    expect(page).toContain("Three codes were sent to this address in the last 15 minutes.");
+    expect(page).toContain('autocomplete="one-time-code"');
+    const sent = logSpy.mock.calls.filter(([line]) => String(line).includes(`"to":"${email}"`));
+    expect(sent).toHaveLength(3);
+    expect((await owner.post("/signin/code", { email, code: newest, next: "/" })).status).toBe(303);
+  });
+
+  it("ends the person's older sessions when they sign in again", async () => {
+    const person = await addPerson();
+    const lostPhone = await signedInAs(person.id);
+    const newPhone = new Browser();
+    await newPhone.post("/signin", { email: person.email, next: "/" });
+    await newPhone.post("/signin/code", { email: person.email, code: codeSentTo(logSpy, person.email), next: "/" });
+    expect(await (await newPhone.get("/signin")).text()).toContain(`Signed in as ${person.email}.`);
+    expect(await (await lostPhone.get("/signin")).text()).toContain("Send code");
+  });
+
+  it("ends the session a browser held before when someone else signs in on it", async () => {
+    const first = await addPerson();
+    const second = await addPerson();
+    const browser = await signedInAs(first.id);
+    const firstToken = browser.cookies.get("sid")!;
+    await browser.post("/signin", { email: second.email, next: "/" });
+    await browser.post("/signin/code", { email: second.email, code: codeSentTo(logSpy, second.email), next: "/" });
+    const row = await env.DB.prepare("SELECT count(*) AS n FROM sessions WHERE token_hash = ?")
+      .bind(await sha256Hex(firstToken))
+      .first<{ n: number }>();
+    expect(row?.n).toBe(0);
   });
 
   it("turns away a connection that asks for far more than 5 codes a minute", async () => {

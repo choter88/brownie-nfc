@@ -130,11 +130,13 @@ signinRoutes.post("/signin", async (c) => {
 
   const made = await createLoginCode(c.env.DB, email);
   if (!made) {
+    // The code form, not the email form, so whoever holds the newest code can still use it. Otherwise
+    // a stranger could ask for three codes and keep the owner of the address out for 15 minutes.
     return c.html(
-      <EmailForm
+      <CodeForm
         next={next}
         email={email}
-        message="Three codes were sent to this address in the last 15 minutes. Use the newest one, or wait and ask again."
+        message="Three codes were sent to this address in the last 15 minutes. Enter the newest one, or wait and ask again."
       />,
       429,
     );
