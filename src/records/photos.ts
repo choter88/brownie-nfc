@@ -57,13 +57,13 @@ export async function readUpTo(body: ReadableStream<Uint8Array> | null, max: num
  * the rows first, then their files. Each upload runs it, the way each new tap pass clears expired ones.
  */
 export async function removeStrayPhotos(env: Pick<Bindings, "DB" | "PHOTOS">, now = Date.now()): Promise<void> {
-  // ponytail: runs only when someone uploads, 50 at a time. A daily scheduled run is the upgrade if uploads ever stop for long.
+  // ponytail: runs on each upload, 50 at a time, and reads the photos, systems and logs tables once each. Move it to a daily Cron Trigger before the pilot.
   const { results } = await env.DB.prepare(
     `DELETE FROM photos WHERE id IN (
-       SELECT p.id FROM photos p
-       WHERE p.created_at < ?
-         AND NOT EXISTS (SELECT 1 FROM things t WHERE t.unit_photo_id = p.id OR t.label_photo_id = p.id)
-         AND NOT EXISTS (SELECT 1 FROM logs l, json_each(l.photo_ids) j WHERE j.value = p.id)
+       SELECT id FROM photos WHERE created_at < ?
+       EXCEPT SELECT unit_photo_id FROM things
+       EXCEPT SELECT label_photo_id FROM things
+       EXCEPT SELECT j.value FROM logs, json_each(logs.photo_ids) j
        LIMIT 50)
      RETURNING id`,
   )

@@ -26,7 +26,7 @@ describe("sign-in pages (spec section 8.1)", () => {
     const sent = await browser.post("/signin", { email: email.toUpperCase(), next: "/somewhere" });
     expect(sent.status).toBe(200);
     const page = await sent.text();
-    expect(page).toContain(`A 6-digit code is on its way to ${email}.`);
+    expect(page).toContain(`Check your email for the newest 6-digit code sent to ${email}.`);
     expect(page).toContain('autocomplete="one-time-code"');
 
     const res = await browser.post("/signin/code", { email, code: codeSentTo(logSpy, email), next: "/somewhere" });
@@ -108,6 +108,7 @@ describe("sign-in pages (spec section 8.1)", () => {
     const page = await res.text();
     expect(page).toContain("Three codes were sent to this address in the last 15 minutes.");
     expect(page).toContain('autocomplete="one-time-code"');
+    expect(page).toContain(`Check your email for the newest 6-digit code sent to ${email}.`);
     const sent = logSpy.mock.calls.filter(([line]) => String(line).includes(`"to":"${email}"`));
     expect(sent).toHaveLength(3);
     expect((await owner.post("/signin/code", { email, code: newest, next: "/" })).status).toBe(303);

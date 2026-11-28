@@ -87,7 +87,15 @@ describe("warranty registration (spec section 8.6)", () => {
         .bind(id, thing, person)
         .run();
     await mark("w1", thingId, techId);
-    await expect(mark("w2", thingId, techId)).rejects.toThrow(/UNIQUE/);
+    await mark("w2", thingId, techId);
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO logs (id, thing_id, type, author_person_id, card, verified_on_site, created_at)
+       VALUES ('w4', ?, 'warranty_registered', ?, '{}', 0, 1)`,
+    )
+      .bind(thingId, techId)
+      .run();
+    const { results } = await env.DB.prepare("SELECT id FROM logs WHERE thing_id = ? AND type = 'warranty_registered'").bind(thingId).all();
+    expect(results).toEqual([{ id: "w1" }]);
     await mark("w3", other.thingId, other.techId);
   });
 });

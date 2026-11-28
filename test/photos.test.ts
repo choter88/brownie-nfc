@@ -158,6 +158,8 @@ describe("GET /photo/:id (spec section 7)", () => {
 describe("stray photos (spec section 11)", () => {
   it("removes photos never attached after a day, with their files, on the next upload", async () => {
     const { thingId, techId, providerId, unitPhotoId } = await addProviderWithThing();
+    const labelPhotoId = await addPhoto(techId);
+    await env.DB.prepare("UPDATE things SET label_photo_id = ? WHERE id = ?").bind(labelPhotoId, thingId).run();
     const onLog = await addPhoto(techId);
     await env.DB.prepare(
       `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, card, photo_ids, verified_on_site, created_at)
@@ -169,14 +171,14 @@ describe("stray photos (spec section 11)", () => {
     const recent = await addPhoto(techId);
     const twoDaysAgo = Date.now() - 2 * 86_400_000;
     await env.DB.prepare("UPDATE photos SET created_at = ? WHERE id IN (?, ?, ?)").bind(twoDaysAgo, stray, unitPhotoId, onLog).run();
-    for (const id of [stray, recent, unitPhotoId, onLog]) await storeFile(id);
+    for (const id of [stray, recent, unitPhotoId, labelPhotoId, onLog]) await storeFile(id);
 
     expect((await upload(await signedInAs(techId), JPEG)).status).toBe(201);
 
-    const { results } = await env.DB.prepare("SELECT id FROM photos WHERE id IN (?, ?, ?, ?)").bind(stray, recent, unitPhotoId, onLog).all<{ id: string }>();
-    expect(results.map((r) => r.id).sort()).toEqual([recent, unitPhotoId, onLog].sort());
+    const { results } = await env.DB.prepare("SELECT id FROM photos WHERE id IN (?, ?, ?, ?, ?)").bind(stray, recent, unitPhotoId, labelPhotoId, onLog).all<{ id: string }>();
+    expect(results.map((r) => r.id).sort()).toEqual([recent, unitPhotoId, labelPhotoId, onLog].sort());
     expect(await env.PHOTOS.get(stray)).toBeNull();
-    for (const id of [recent, unitPhotoId, onLog]) expect(await env.PHOTOS.get(id)).not.toBeNull();
+    for (const id of [recent, unitPhotoId, labelPhotoId, onLog]) expect(await env.PHOTOS.get(id)).not.toBeNull();
   });
 
   it("still stores the new photo when clearing strays fails", async () => {

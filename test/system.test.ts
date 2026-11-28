@@ -292,6 +292,14 @@ describe("warranty registration (spec sections 8.6 and 13)", () => {
     expect(page).not.toContain("Warranty");
   });
 
+  it("records Mark registered right after a tap as verified on site", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true });
+    const browser = await signedInAs(seeded.techId);
+    await tap(browser, seeded.tagUid);
+    expect((await browser.post(`/s/${seeded.thingId}/registered`, {})).status).toBe(303);
+    expect((await marks(seeded.thingId))[0]).toMatchObject({ verified_on_site: 1 });
+  });
+
   it("shows a new install's due date, and its provider marks it registered once", async () => {
     const setUpAt = Date.now() - 10 * DAY;
     const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true, createdAt: setUpAt });

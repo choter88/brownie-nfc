@@ -106,6 +106,14 @@ INSERT INTO kinds (id, slug, version, name, definition, created_at)
 -- A system is marked registered at most once (spec section 8.6), so a second press writes nothing.
 CREATE UNIQUE INDEX logs_one_warranty_registered ON logs (thing_id) WHERE type = 'warranty_registered';
 
+-- Keeps the first registration even against INSERT OR REPLACE, which would delete it without firing logs_no_delete.
+CREATE TRIGGER logs_one_registration BEFORE INSERT ON logs
+WHEN NEW.type = 'warranty_registered'
+  AND EXISTS (SELECT 1 FROM logs WHERE thing_id = NEW.thing_id AND type = 'warranty_registered')
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+
 -- Lookups by home, by owner and by person: the homeowner's and provider's pages in Phase 3b, and
 -- ending a person's older sessions when they sign in again.
 CREATE INDEX things_by_place ON things (place_id);
