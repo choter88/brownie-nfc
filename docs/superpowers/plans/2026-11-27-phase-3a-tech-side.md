@@ -1053,6 +1053,8 @@ git commit -m "Keep sign-in open to the owner of an address, and end older sessi
 
 ### Task 4: Capped photo reads and removing photos nobody attached
 
+Change recorded during execution (2026-11-27, task review): joining a body that arrived in very many small pieces passed one argument per piece to `concatBytes`, which fails past about 100,000 pieces and would have answered 500. `readUpTo` now copies the pieces into one buffer of the final size, and a test sends 300,000 one-byte pieces. The code blocks in this task show the code as first planned.
+
 **Files:**
 - Modify: `src/records/photos.ts`, `test/photos.test.ts`
 

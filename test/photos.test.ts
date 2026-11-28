@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Browser, signedInAs } from "./browser";
 import { addPerson, addPhoto, addProvider, addProviderWithThing, addThing } from "./seed";
+import { readUpTo } from "../src/records/photos";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 
@@ -187,5 +188,20 @@ describe("stray photos (spec section 11)", () => {
     } finally {
       await env.DB.prepare("ALTER TABLE logs_off RENAME TO logs").run();
     }
+  });
+});
+
+describe("readUpTo", () => {
+  it("joins a body that arrives in very many small pieces", async () => {
+    const pieces = 300_000;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < pieces; i++) controller.enqueue(new Uint8Array([7]));
+        controller.close();
+      },
+    });
+    const bytes = await readUpTo(body, 2 * 1024 * 1024);
+    expect(bytes?.byteLength).toBe(pieces);
+    expect(bytes?.[pieces - 1]).toBe(7);
   });
 });

@@ -4,7 +4,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { accessFor, canSeePhoto, type PhotoUse } from "../access";
-import { concatBytes } from "../bytes";
 import type { AppEnv, Bindings } from "../env";
 import { signedIn } from "../signin/session";
 import { getThing } from "./things";
@@ -34,7 +33,16 @@ export async function readUpTo(body: ReadableStream<Uint8Array> | null, max: num
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return concatBytes(...chunks);
+    if (done) {
+      // One copy into a buffer of the final size. Spreading the pieces into concatBytes fails past about 100,000 pieces.
+      const out = new Uint8Array(size);
+      let at = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, at);
+        at += chunk.byteLength;
+      }
+      return out;
+    }
     size += value.byteLength;
     if (size > max) {
       await reader.cancel();
