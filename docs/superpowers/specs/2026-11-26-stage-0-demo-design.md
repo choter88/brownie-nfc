@@ -4,7 +4,7 @@
 - Status: Draft, awaiting founder review
 - Sources: [docs/brief.md](../../brief.md) and the design conversation of 2026-11-26
 - Changes: provider value changes 1 to 6, approved by the founder on 2026-11-26. See [the proposal](2026-11-26-stage-0-provider-value-changes.md)
-- Product name: not chosen. This document writes `[app]` wherever the name will appear.
+- Product name: Brownie, chosen by the founder on 2026-11-27, with the domain brownietag.com. This document still writes `[app]` wherever the name appears.
 
 ## 1. Purpose
 
@@ -606,7 +606,7 @@ No extra tracking is needed. A database query gives the median.
 | Cloudflare Workers, D1, R2 | $0 a month | $5 a month if the free processor limit proves too tight |
 | Resend email | $0 a month | Free tier of 3,000 emails a month, 100 a day |
 | Claude API | A few dollars in total | Prepaid credit. Cents per demo |
-| A domain | About $10 to $15 a year | Likely needed once anyone other than the founder must receive email, and needed in any case before Stage 1. To be confirmed at that step |
+| A domain | About $11.20 a year | brownietag.com, needed in Phase 3b so anyone can receive email. Cloudflare Registrar sells .com at cost, and Verisign raised the .com price on 2026-11-01. Resend's free plan allows 3 domains, 100 emails a day and 3,000 a month |
 | Hardware | $0 | None in Stage 0 |
 
 Prices were read from the providers' pages in the week of 2026-11-23 and must be re-checked before anything is paid for.

@@ -6,7 +6,7 @@
 
 ## How the work is split
 
-The road to the Stage 0 demo has four phases. Each ends with something you can see working, and each is small enough to review.
+The road to the Stage 0 demo has four phases, with Phase 3 done in two parts. Each ends with something you can see working, and each is small enough to review.
 
 Only Phase 1 has a detailed, step-by-step plan today. Each later phase gets its detailed plan when the phase before it is finished, and you approve each one before any of its code is written.
 
@@ -18,12 +18,17 @@ The reason is accuracy. A detailed plan contains the actual code. Code for Phase
 |---|---|---|
 | 1. Tag identity | The project itself, tap verification, key derivation, the tag registry, tap passes, the simulator, and a first deployment | On the deployed demo you press "Tap" in the simulator, scan the QR with your phone, and the phone shows "Verified tap". Scanning the same code again shows it as not verified |
 | 2. Accounts and records | Sign-in by email code, the demo provider and tech, the access rules, the system page, tag setup and visit logging with typed fields and photos | A tech can set up a tag and log a visit end to end, typing the details by hand |
-| 3. Homeowner side | The handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's list of homes, kinds version 2 with filter size and quick checks, next due dates, warranty registration, and tune-up reminders with a stop link | All five demo scenes work, without AI |
+| 3a. Tech side | Sign-in and photo hardening before strangers can sign in, kinds version 2 with filter size and quick checks, the "new install" box, next due dates, warranty registration, and the product name | A tech sets up a tag as a new install, and the system page shows when it is next due, the warranty deadline with "Mark registered", and quick checks |
+| 3b. Homeowner side | Email from brownietag.com, the handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's page with its due list and invites, and tune-up reminders with a stop link | All five demo scenes work, without AI |
 | 4. AI and demo readiness | The label reader, note to card, fallbacks, the daily cap, the model timing comparison, remaining rate limits, the phone checklist, the demo data script | The finished Stage 0 demo, ready to show a provider |
 
 Phase 1 plan: [2026-11-26-phase-1-tag-identity.md](2026-11-26-phase-1-tag-identity.md)
 
 Phase 2 plan: [2026-11-26-phase-2-accounts-records.md](2026-11-26-phase-2-accounts-records.md)
+
+Phase 3 was split in two on 2026-11-27, by side, because it had grown larger than Phase 2. 3a needs no domain, and 3b's pages use what 3a adds, so no page is built twice. 3b gets its detailed plan after 3a is merged.
+
+Phase 3a plan: [2026-11-27-phase-3a-tech-side.md](2026-11-27-phase-3a-tech-side.md)
 
 ## What each phase needs from you
 
@@ -31,7 +36,8 @@ Phase 2 plan: [2026-11-26-phase-2-accounts-records.md](2026-11-26-phase-2-accoun
 |---|---|---|
 | 1 | Sign in to Cloudflare once from the terminal. Run two commands that create secrets, so they never pass through the AI. Scan a QR with your iPhone and the borrowed Android phone. Decide whether to keep a private copy of the code on GitHub | $0 |
 | 2 | Decided on 2026-11-26: the provider is "Demo Heating & Air", your main address plays the tech, and the same address with +office plays the office. Turn on R2 in the Cloudflare dashboard, create a Resend account with your main address, load the demo provider with one command, and do the iPhone check | $0. Turning on R2 may ask for a card on file |
-| 3 | Play the homeowner on a second email address. Buy a domain and verify it with Resend, so sign-in codes and invites reach addresses other than yours. Confirm the gift wording on the handoff and the quick-check wording | About $10 to $15 a year for the domain |
+| 3a | Decided on 2026-11-27: the name is Brownie, at brownietag.com, and Phase 3 is split by side. Approve the quick-check wording with the plan. Apply the migration, deploy and do the iPhone check | $0 |
+| 3b | Buy brownietag.com at Cloudflare Registrar and verify `mail.brownietag.com` with Resend, so sign-in codes and invites reach addresses other than yours. Play the homeowner on a second email address. Confirm the gift wording on the handoff | About $11.20 a year for the domain |
 | 4 | Create a Claude API account and add a few dollars of credit. Photograph the labels on your own equipment for the accuracy check. Choose the model from the timing results | A few dollars of API credit |
 
 ## Order and dependencies
