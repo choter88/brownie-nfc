@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { accessFor } from "../src/access";
 import { getThing, listKinds, logsFor, recentPlaces } from "../src/records/things";
-import { addPerson, addProvider, addProviderWithThing, addThing } from "./seed";
+import { FURNACE_V2, addPerson, addProvider, addProviderWithThing, addThing } from "./seed";
 
 describe("listKinds", () => {
   it("lists the six kinds with their fields", async () => {
@@ -41,6 +41,35 @@ describe("getThing", () => {
       label_photo_id: null,
     });
     expect(thing!.fields).toHaveLength(4);
+  });
+
+  it("returns what next due, warranty and quick checks need, with version 1 leaving them empty", async () => {
+    const seeded = await addProviderWithThing();
+    expect(await getThing(env.DB, seeded.thingId)).toMatchObject({
+      service_every_months: null,
+      quick_checks: [],
+      warning: null,
+      installed_by: "Test Heating",
+      new_install: false,
+      last_visit_at: null,
+      registered_at: null,
+    });
+  });
+
+  it("reads the version 2 definition, the new install flag and the latest visit", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true });
+    for (const at of [1_000, 2_000]) {
+      await env.DB.prepare(
+        `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, card, verified_on_site, created_at)
+         VALUES (?, ?, 'visit', ?, ?, '{}', 0, ?)`,
+      )
+        .bind(crypto.randomUUID(), seeded.thingId, seeded.techId, seeded.providerId, at)
+        .run();
+    }
+    const thing = await getThing(env.DB, seeded.thingId);
+    expect(thing).toMatchObject({ service_every_months: 12, new_install: true, last_visit_at: 2_000, registered_at: null });
+    expect(thing!.fields.map((f) => f.key)).toContain("filter_size");
+    expect(thing!.quick_checks).toHaveLength(4);
   });
 
   it("leaves out a revoked grant and a retired tag", async () => {

@@ -10,6 +10,8 @@ const next = () => ++serial;
 export const FURNACE = "e339d82b-e00f-428a-b941-4aa1a474ffc2";
 /** The furnace kind at version 2, seeded by migrations/0003_kinds_v2.sql. Setup offers this one. */
 export const FURNACE_V2 = "bf37e7ff-35d4-4cb5-ae14-0936740a6d09";
+/** The "Other" kind at version 2. It has no interval and no quick checks. */
+export const OTHER_V2 = "50fdfc9a-20c5-4a33-a32d-77350c6853bb";
 
 export async function addProvider(name = "Test Heating"): Promise<string> {
   const id = crypto.randomUUID();
@@ -62,14 +64,21 @@ export type SeededThing = {
   labelPhotoId: string | null;
 };
 
-/** A home with one system in the state setup leaves it: an active tag, a service grant and a setup log. */
+/**
+ * A home with one system in the state setup leaves it: an active tag, a service grant and a setup log.
+ * By default the system is a version 1 furnace set up now, and its setup entry has no new install
+ * flag, as Phase 2 wrote it.
+ */
 export async function addThing(opts: {
   providerId: string;
   techId: string;
   ownerId?: string;
   labelPhoto?: boolean;
+  kindId?: string;
+  newInstall?: boolean;
+  createdAt?: number;
 }): Promise<SeededThing> {
-  const now = Date.now();
+  const now = opts.createdAt ?? Date.now();
   const placeId = crypto.randomUUID();
   const thingId = crypto.randomUUID();
   const unitPhotoId = await addPhoto(opts.techId);
@@ -85,7 +94,7 @@ export async function addThing(opts: {
       `INSERT INTO things (id, place_id, kind_id, name, details, unit_photo_id, label_photo_id,
          service_provider_id, created_by_provider_id, created_at)
        VALUES (?, ?, ?, 'Furnace', ?, ?, ?, ?, ?, ?)`,
-    ).bind(thingId, placeId, FURNACE, JSON.stringify(details), unitPhotoId, labelPhotoId, opts.providerId, opts.providerId, now),
+    ).bind(thingId, placeId, opts.kindId ?? FURNACE, JSON.stringify(details), unitPhotoId, labelPhotoId, opts.providerId, opts.providerId, now),
     env.DB.prepare("UPDATE tags SET status = 'active', thing_id = ? WHERE uid = ?").bind(thingId, tagUid),
     env.DB.prepare(
       "INSERT INTO grants (id, thing_id, provider_id, scope, granted_by, created_at) VALUES (?, ?, ?, 'service', 'setup', ?)",
@@ -93,14 +102,23 @@ export async function addThing(opts: {
     env.DB.prepare(
       `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, card, verified_on_site, created_at)
        VALUES (?, ?, 'setup', ?, ?, ?, 1, ?)`,
-    ).bind(crypto.randomUUID(), thingId, opts.techId, opts.providerId, JSON.stringify({ tag_uid: tagUid }), now),
+    ).bind(
+      crypto.randomUUID(),
+      thingId,
+      opts.techId,
+      opts.providerId,
+      JSON.stringify({ tag_uid: tagUid, ...(opts.newInstall ? { new_install: true } : {}) }),
+      now,
+    ),
   ]);
   return { thingId, placeId, tagUid, unitPhotoId, labelPhotoId };
 }
 
 /** A provider, one of its techs, and a system that provider set up. */
-export async function addProviderWithThing(): Promise<SeededThing & { providerId: string; techId: string }> {
+export async function addProviderWithThing(
+  thing: { kindId?: string; newInstall?: boolean; createdAt?: number } = {},
+): Promise<SeededThing & { providerId: string; techId: string }> {
   const providerId = await addProvider();
   const tech = await addPerson({ id: providerId, role: "tech" });
-  return { providerId, techId: tech.id, ...(await addThing({ providerId, techId: tech.id })) };
+  return { providerId, techId: tech.id, ...(await addThing({ providerId, techId: tech.id, ...thing })) };
 }

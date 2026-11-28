@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { formatDate, formatMonth } from "../src/pages/format";
+import { addMonths } from "../src/records/due";
 import { simulateTap } from "../src/tags/simulator";
 import { BASE, Browser, signedInAs } from "./browser";
-import { addPerson, addPhoto, addProviderWithThing } from "./seed";
+import { FURNACE_V2, OTHER_V2, addPerson, addPhoto, addProviderWithThing } from "./seed";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 
@@ -206,5 +208,133 @@ describe("logging a visit (spec section 8.3)", () => {
       expect(res.status).toBe(403);
     }
     expect(await visits(thingId)).toHaveLength(0);
+  });
+});
+
+const DAY = 86_400_000;
+/** Tests and this computer show dates in UTC. */
+const month = (ms: number) => formatMonth(ms, "UTC");
+const date = (ms: number) => formatDate(ms, "UTC", false);
+
+async function addVisit(thing: { thingId: string; techId: string; providerId: string }, at: number): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, card, verified_on_site, created_at)
+     VALUES (?, ?, 'visit', ?, ?, '{"summary":"Tune-up"}', 0, ?)`,
+  )
+    .bind(crypto.randomUUID(), thing.thingId, thing.techId, thing.providerId, at)
+    .run();
+}
+
+async function claimedBy(placeId: string): Promise<Browser> {
+  const owner = await addPerson();
+  await env.DB.prepare("UPDATE places SET owner_person_id = ? WHERE id = ?").bind(owner.id, placeId).run();
+  return signedInAs(owner.id);
+}
+
+const pageFor = async (browser: Browser, thingId: string) => (await browser.get(`/s/${thingId}`)).text();
+
+describe("next due (spec sections 6 and 13)", () => {
+  it("counts 12 months from setup when there is no visit, for the provider and the owner", async () => {
+    const setUpAt = Date.now() - 30 * DAY;
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, createdAt: setUpAt });
+    const line = `Next tune-up due: ${month(addMonths(setUpAt, 12))}`;
+    expect(await pageFor(await signedInAs(seeded.techId), seeded.thingId)).toContain(line);
+    expect(await pageFor(await claimedBy(seeded.placeId), seeded.thingId)).toContain(line);
+    expect(await pageFor(new Browser(), seeded.thingId)).not.toContain("tune-up");
+  });
+
+  it("counts from the latest visit", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, createdAt: Date.now() - 300 * DAY });
+    const visitedAt = Date.now() - 100 * DAY;
+    await addVisit(seeded, Date.now() - 200 * DAY);
+    await addVisit(seeded, visitedAt);
+    expect(await pageFor(await signedInAs(seeded.techId), seeded.thingId)).toContain(`Next tune-up due: ${month(addMonths(visitedAt, 12))}`);
+  });
+
+  it("says when a tune-up date has passed", async () => {
+    const setUpAt = Date.now() - 400 * DAY;
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, createdAt: setUpAt });
+    expect(await pageFor(await signedInAs(seeded.techId), seeded.thingId)).toContain(`Tune-up was due in ${month(addMonths(setUpAt, 12))}.`);
+  });
+
+  it("shows no due date for a kind without an interval, or for a system set up on version 1", async () => {
+    for (const thing of [{ kindId: OTHER_V2 }, {}]) {
+      const seeded = await addProviderWithThing(thing);
+      const page = await pageFor(await signedInAs(seeded.techId), seeded.thingId);
+      expect(page).not.toContain("tune-up");
+      expect(page).not.toContain("Not working?");
+    }
+  });
+});
+
+describe("quick checks (spec section 8.4, step 5)", () => {
+  it("shows a version 2 furnace's gas line and checks to the owner and the provider, not to a stranger", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2 });
+    for (const browser of [await signedInAs(seeded.techId), await claimedBy(seeded.placeId)]) {
+      const page = await pageFor(browser, seeded.thingId);
+      expect(page).toContain("Not working?");
+      expect(page).toContain("If you smell gas, leave the home and call your gas company.");
+      expect(page).toContain("Check that the furnace power switch is on.");
+    }
+    expect(await pageFor(new Browser(), seeded.thingId)).not.toContain("Not working?");
+  });
+});
+
+describe("warranty registration (spec sections 8.6 and 13)", () => {
+  const marks = async (thingId: string) =>
+    (await env.DB.prepare("SELECT * FROM logs WHERE thing_id = ? AND type = 'warranty_registered'").bind(thingId).all<Record<string, unknown>>())
+      .results;
+
+  it("shows nothing for a system that is not a new install", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2 });
+    const page = await pageFor(await signedInAs(seeded.techId), seeded.thingId);
+    expect(page).not.toContain("Installed by");
+    expect(page).not.toContain("Warranty");
+  });
+
+  it("shows a new install's due date, and its provider marks it registered once", async () => {
+    const setUpAt = Date.now() - 10 * DAY;
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true, createdAt: setUpAt });
+    const browser = await signedInAs(seeded.techId);
+    const before = await pageFor(browser, seeded.thingId);
+    expect(before).toContain(`Installed by Test Heating on ${date(setUpAt)}.`);
+    expect(before).toContain(`Warranty registration due by ${date(setUpAt + 60 * DAY)}.`);
+    expect(before).toContain("Most manufacturers need registration within 60 days for the full warranty.");
+    expect(before).toContain(`action="/s/${seeded.thingId}/registered"`);
+
+    const res = await browser.post(`/s/${seeded.thingId}/registered`, {});
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/s/${seeded.thingId}`);
+    expect((await browser.post(`/s/${seeded.thingId}/registered`, {})).status).toBe(303);
+
+    const rows = await marks(seeded.thingId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ author_person_id: seeded.techId, author_provider_id: seeded.providerId, verified_on_site: 0 });
+
+    const after = await pageFor(browser, seeded.thingId);
+    expect(after).toContain(`Warranty registered on ${date(rows[0].created_at as number)}.`);
+    expect(after).toContain("Warranty registered</strong>");
+    expect(after).not.toContain("Warranty registration due by");
+    expect(after).not.toContain("/registered");
+  });
+
+  it("shows the owner the warranty lines but no button", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true });
+    const page = await pageFor(await claimedBy(seeded.placeId), seeded.thingId);
+    expect(page).toContain("Warranty registration due by");
+    expect(page).not.toContain("/registered");
+  });
+
+  it("lets nobody else mark it, and writes nothing for a system that is not a new install", async () => {
+    const seeded = await addProviderWithThing({ kindId: FURNACE_V2, newInstall: true });
+    const other = await addProviderWithThing();
+    for (const browser of [new Browser(), await signedInAs(other.techId), await claimedBy(seeded.placeId)]) {
+      expect((await browser.post(`/s/${seeded.thingId}/registered`, {})).status).toBe(403);
+    }
+    expect(await marks(seeded.thingId)).toHaveLength(0);
+
+    const plain = await addProviderWithThing({ kindId: FURNACE_V2 });
+    expect((await (await signedInAs(plain.techId)).post(`/s/${plain.thingId}/registered`, {})).status).toBe(303);
+    expect(await marks(plain.thingId)).toHaveLength(0);
   });
 });
