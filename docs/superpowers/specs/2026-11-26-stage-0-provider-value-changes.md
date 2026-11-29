@@ -1,7 +1,7 @@
 # Proposed changes: provider value in the Stage 0 demo
 
 - Date: 2026-11-26
-- Status: Changes 1 to 6 approved by the founder on 2026-11-26 and folded into the spec. Still open: the pricing change and the reminder intervals (the starting values are in use until then).
+- Status: Changes 1 to 6 approved by the founder on 2026-11-26 and folded into the spec. Still open: the pricing change and the reminder intervals (the starting values are in use until then). On 2026-11-28 the "Send reminder" button and stop link in change 1 were set aside. Next due and the due list stay. See the [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md).
 - Changes: [Stage 0 demo design](2026-11-26-stage-0-demo-design.md)
 - Sources: [market scan](../../market-scan.md) and the conversation of 2026-11-26
 

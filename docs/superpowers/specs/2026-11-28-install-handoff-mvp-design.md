@@ -1,14 +1,14 @@
 # Install handoff MVP: what we build and how
 
 - Date: 2026-11-28
-- Status: Approved by the founder on 2026-11-28, with recommendations 1 to 6 and 8 in section 14 accepted as written. Decision 7 (when a lawyer reviews the privacy page) is still open. Nothing here is built yet.
+- Status: Approved by the founder on 2026-11-28, with recommendations 1 to 6 and 8 in section 14 accepted as written. Later the same day the founder approved two changes to Phase 3b: the public card and setting reminders aside (decisions 9 and 10). Decision 7 (when a lawyer reviews the privacy page) is still open. Nothing here is built yet.
 - Builds on: [Stage 0 demo design](2026-11-26-stage-0-demo-design.md), [provider value changes](2026-11-26-stage-0-provider-value-changes.md), [Stage 0 roadmap](../plans/2026-11-26-stage-0-roadmap.md)
 - Sources: [brief](../../brief.md), [market scan](../../market-scan.md), [measurements](../../measurements.md), the repository as of 2026-11-28, and the conversation of 2026-11-28
 - Audience: the founder. Each build step below gets its own detailed plan, approved before any of its code is written.
 
 ## 1. The MVP in one paragraph
 
-A provider's installer puts a Brownie tag on a system at a new install or a tune-up. Setup is a tap and two photos. The homeowner gets a link to one card: what the system is, who installed it, the warranty, the last visit, when it is next due, and a "Request service" button that goes to that provider. The provider gets service requests by email, a list of what is due, and a one-press reminder.
+A provider's installer puts a Brownie tag on a system at a new install or a tune-up. Setup is a tap and two photos. The homeowner gets a link to one card: what the system is, who installed it, the warranty, the last visit, when it is next due, and a "Request service" button that goes to that provider. The provider gets service requests by email and a list of what is due. Anyone else who taps the tag, in a claimed home or not, sees a public card: who maintains the system with a tap-to-call number, the make and model, the filter size, when it is next due, and quick checks.
 
 - **One trade:** HVAC, plus water heaters where the same shop does both.
 - **One moment:** a new install or a maintenance plan tune-up.
@@ -36,7 +36,7 @@ The tag carries two products.
 | Tap verification, tag registry, simulator | Built, on `main`, deployed | Phase 1 |
 | Sign-in by email code, tag setup, visit log, photos | Built, on `main`, deployed | Phase 2 |
 | Sign-in and photo hardening, per-kind fields, "new install" box, next due, warranty registration, quick checks, the name Brownie | Code written on the branch `phase-3a-tech-side`. Not deployed, not checked on the iPhone, not merged | Phase 3a, tasks 1 to 6 |
-| Homeowner invite and claim, home page, Request service, provider page with due list, reminders with a stop link, email from brownietag.com | Specified, not planned in detail, not built | Phase 3b |
+| Homeowner invite and claim, home page, Request service, provider page with due list, the public card, email from brownietag.com | Specified, not planned in detail, not built | Phase 3b |
 | Fixing or filling in a system's details after setup | Not specified | New, section 6 step 3 |
 | Adding a real provider and its techs | Not specified (the demo provider is loaded by a script) | New, section 6 step 3 |
 | A privacy page | Not specified | New, section 6 step 3 |
@@ -51,7 +51,7 @@ The tag carries two products.
 | A second provider logging, anonymized history, swapping the button | Product B. Already outside Stage 0 | The spec that follows the pilot |
 | Provider self-signup | Three shops can be added by a script | More shops ask than a script can handle |
 | Billing and the retention add-on | The pilot is free | A pilot shop wants to keep going |
-| Automatic reminders | Manual sending is already in Phase 3b, and nothing in the pilot falls due for a year | The reminders spec |
+| Tune-up reminders, sent by hand or automatically | Every due date in the pilot falls about a year out, so they would only ever run in demos. The design is kept in the Stage 0 spec, section 8.7 | Before the first real due date, or sooner if the first conversations show reminders are what owners want |
 | Offline log queue, web push, SMS, export, home transfer, re-linking a tag | Already outside Stage 0 | The resilience spec |
 | A managed key service | See section 5 and decision 2 | Before factory-made tags |
 
@@ -68,6 +68,8 @@ The brief asks for challenges to be stated before a decision is worked around. E
 | The launch pitch is a shared record that any provider can log to | The pitch is the install handoff. The shared record is true and stated, not led with | Section 2 |
 | Kill criterion: stop if no second provider logs on a tagged home within 6 months | This pilot cannot test it, because a second provider sees only the minimal card | The pilot tests whether A stands alone. The loop needs the next spec |
 | Hardware purchases wait until software proves them necessary | Order the Stage 1 kit when the Phase 3b plan is approved | About $100 retires the two unverified hardware risks while software is still being built, so no shop waits on them |
+| A stranger tapping a tag sees a minimal card | Anyone who is not the owner or the provider sees a public card: the provider's name with a tap-to-call number, the make and model, the filter size, the next due month and quick checks. History, notes, other photos, the serial number and warranty status stay private | The provider otherwise gets value only from homes whose owner claimed. At the brief's 50% claim target, half the tags would do less than a paper sticker. It also serves a spouse or tenant who never claimed |
+| The provider sends a tune-up reminder with one press (approved on 2026-11-26) | Set aside. The next due date stays on the card and in the provider's due list | Nothing in a 90 day pilot falls due, so reminder emails would only run in demos |
 
 ## 6. How we build it
 
@@ -76,7 +78,7 @@ Four steps, in order. Each ends with something the founder can see working.
 | Step | What gets built | What you see when it is done | Size |
 |---|---|---|---|
 | 1. Finish Phase 3a | Nothing new. Deploy, iPhone check, measurements, merge | On the deployed demo, a new install shows its next due date, warranty deadline and quick checks | Small. The plan's Task 7 |
-| 2. Phase 3b | The homeowner side, as already specified, plus demo data | All five demo scenes work without AI. This is the demo for provider meetings | About the size of Phase 2 |
+| 2. Phase 3b | The homeowner side, with the public card added and reminders set aside, plus demo data | All five demo scenes work without AI. This is the demo for provider meetings | About the size of Phase 2 |
 | 3. Pilot readiness | Edit details, add a provider, privacy page, rate limits, the production environment | A real shop's tech can sign in on brownietag.com, and a typo in a serial number can be fixed | Smaller than Phase 3a |
 | 4. Real tags | Keys for real tags, the tag registration endpoint, the chip setup tool, the label | A real tag on the founder's own furnace opens its page from a tap, verified, and from a scan | Small in code. The first step that waits on hardware |
 
@@ -95,7 +97,9 @@ Four steps, in order. Each ends with something the founder can see working.
 
 ### Step 2: Phase 3b, the homeowner side
 
-- Build it as the Stage 0 spec already describes in sections 8.4, 8.5 and 8.7. No change to its scope.
+- Build it as the Stage 0 spec describes in sections 7, 8.4, 8.5 and 8.7. Those sections now carry the two changes below, approved on 2026-11-28.
+- **Added: the public card.** Anyone who taps and is not the owner or the provider sees who maintains the system with a tap-to-call number, the make and model, the filter size, the next due month and the quick checks. The demo provider needs a phone number on file for the call link.
+- **Set aside: sending reminders and the stop link.** The next due date stays on the card, and the provider's due list stays because the 60 day warranty deadlines need it.
 - **Moved here from Phase 4:** the demo data script (a system due in the next 60 days, and a new install awaiting registration) and the phone checklist. Provider meetings need both, and neither depends on AI.
 - **Not moved:** the label reader, note-to-card, the daily cap and the model timing comparison.
 - Re-measure processor time on the system page. It went over the free plan's limit twice on first loads (20 and 24 ms against 10 ms).
@@ -114,7 +118,7 @@ Everything a real shop needs that a demo does not. All of it is new and needs a 
 
 **3.2 Add a provider and its techs**
 
-- A script the founder runs, extending the existing demo seed script: provider name, contact email, and each tech's email.
+- A script the founder runs, extending the existing demo seed script: provider name, contact email, phone number for the public card's call link, and each tech's email.
 - No signup page.
 
 **3.3 A privacy page**
@@ -172,7 +176,7 @@ Writing the first real chip freezes these. They cannot change afterwards without
 **4.5 The label**
 
 - Pilot label: a weatherproof printed label with the QR code, "Tap or scan", and the provider's name, placed over or beside the tag.
-- The QR is the same link without the signature, so it can be printed more than once. A second copy by the thermostat or filter grille costs nothing to build. See section 7.
+- The QR is the same link without the signature, so it can be printed more than once. A second copy by the thermostat or filter grille costs nothing to build, and it opens the public card for anyone in the household with no sign-in. See section 7.
 
 **4.6 Bench tests, on the founder's own equipment**
 
@@ -212,7 +216,7 @@ Writing the first real chip freezes these. They cannot change afterwards without
 
 - On the fixed cabinet, next to the data plate. Not on a removable service panel.
 - Away from the flue and other hot surfaces.
-- **The tag on the unit serves the tech.** A homeowner with a dead AC is standing at the thermostat. Their way in is the link in their email and on their phone, and optionally the second QR copy by the thermostat. Ask pilot homeowners which they used.
+- **The tag on the unit serves the tech.** A homeowner with a dead AC is standing at the thermostat. Their way in is the link in their email and on their phone, and optionally the second QR copy by the thermostat, which shows the public card to anyone in the household. Ask pilot homeowners which they used.
 
 ## 8. Costs
 
@@ -248,7 +252,8 @@ The founder pays for pilot tags. A shop's cost in the pilot is its techs' time.
 
 **What it cannot measure:**
 
-- Reminders. Every due date in the pilot falls about a year out.
+- Reminders. They are not built, and every due date in the pilot falls about a year out.
+- Calls made from the public card. A phone call leaves no trace in the app. Ask each shop whether customers mention the tag.
 - The brief's "80% of visits logged". A tagged system is unlikely to get a second visit within 90 days.
 - A second provider logging. Not built.
 - Willingness to pay. Ask each owner what it would be worth, and record the answer.
@@ -261,9 +266,11 @@ The founder pays for pilot tags. A shop's cost in the pilot is its techs' time.
 
 | They say | Answer |
 |---|---|
-| "I already have stickers and Housecall Pro." | A sticker is a phone number. This is the history, the warranty and a reminder, on the unit and in their phone. Keep your software. This does not schedule or invoice |
+| "I already have stickers and Housecall Pro." | A sticker is a phone number. This is the history, the warranty and the next due date, on the unit and in their phone. Keep your software. This does not schedule or invoice |
 | "Can the next company use it?" | Yes. The record is the homeowner's, which is why they keep it. You hold the button until they change it. Today they can already call anyone, and they do not remember you |
 | "My guys won't do it." | It is one tap and two photos, at a job where they already photograph the data plate |
+| "Does it remind them?" | It shows when the tune-up is due every time they tap. Reminder emails are not built yet. They come before your first tune-ups fall due |
+| "What if the customer never signs up?" | The tag still shows your name and number, the system and when it is due to anyone who taps it |
 | "What does it cost?" | Nothing in the pilot. I am still working out pricing and want to hear what it would be worth to you |
 
 **Homeowner, said by the tech at handoff.** This is the wording already in the Stage 0 spec, section 8.2, and it does not change here:
@@ -296,6 +303,8 @@ When a homeowner says they would want it, ask who their HVAC company is. "Your c
 - **The founder becomes part of the product.** Filling in details by hand works at one tag a day and not at twenty. That is the point at which the label reader comes back.
 - **The hardware unknowns** from the Stage 0 spec's section 17 still stand: the encoder on this macOS version, and an outdoor-rated tag at a known price.
 - **Real people's data arrives at step 3.** The privacy page is written by the founder, not a lawyer, unless decision 7 says otherwise.
+- **The demo is weaker without reminder emails.** The founder approved reminders on 2026-11-26 as the change that carries the money. If the first conversations show reminders are the hook, build them before recruiting.
+- **The public card is open to anyone at the unit,** including another company's tech. They see the make, model and next due month, which the data plate and the sticker already give away, and nothing private.
 
 ## 13. Backward compatibility
 
@@ -304,10 +313,11 @@ When a homeowner says they would want it, ask who their HVAC company is. "Your c
 - **Pilot tags keep key version 1 for life.** A later move to a key service uses a new key version for new tags and changes nothing for these.
 - **The demo is unaffected.** Its database stays disposable, and simulated tags stay on key version 0.
 - **Edit details is additive.** It writes a new entry type that already exists in the code's list and needs no change to existing rows.
+- **The public card can only grow by decision.** A QR link never changes, so once real tags are in homes, anything added to the public card is visible to anyone who ever photographed a label. A new field stays private until it is added to the public list on purpose.
 
 ## 14. Decisions
 
-**Decided on 2026-11-28:** the founder accepted recommendations 1 to 6 and 8 as written. Decision 7 is still open. It must be settled before step 3 puts a real homeowner's data on the production site.
+**Decided on 2026-11-28:** the founder accepted recommendations 1 to 6 and 8 as written, and later the same day decisions 9 and 10. Decision 7 is still open. It must be settled before step 3 puts a real homeowner's data on the production site.
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -319,6 +329,8 @@ When a homeowner says they would want it, ask who their HVAC company is. "Your c
 | 6 | The pilot offer: three shops, 30 free tags each, installs plus tune-ups, pricing not discussed beyond "what would it be worth" | Yes. The open pricing question from the provider value changes stays open |
 | 7 | Legal review of the privacy page before the first real homeowner, or after the pilot | The founder's call. It is a legal risk this spec cannot weigh |
 | 8 | Accept that this pilot does not test the second-provider kill criterion | Yes, and write the second-provider spec next if the pilot goes well |
+| 9 | Replace the minimal card with a public card for anyone who is not the owner or the provider. This goes against the brief | Yes |
+| 10 | Set tune-up reminders and the stop link aside until before the first real due date | Yes. A closer call than decision 9, because the demo loses its reminder scene |
 
 ## Effect on the roadmap
 
@@ -327,3 +339,5 @@ Made on 2026-11-28, with the approval, in the [roadmap](../plans/2026-11-26-stag
 - Phase 4 is renamed and split: the demo data script and phone checklist move to Phase 3b, rate limits move to pilot readiness, and the AI work waits.
 - Two steps are added after Phase 3b: pilot readiness, and real tags.
 - "What happens after Stage 0" changes its suggested order: pilot readiness and real tags come before the second-provider spec.
+- Phase 3b gains the public card and loses reminders, which wait in their own row.
+- The [Stage 0 spec](2026-11-26-stage-0-demo-design.md) carries both Phase 3b changes in its sections 2, 3, 6, 7, 8.7, 9, 11 and 13.
