@@ -8,6 +8,8 @@
 
 The road to the Stage 0 demo has four phases, with Phase 3 done in two parts. Each ends with something you can see working, and each is small enough to review.
 
+On 2026-11-28 the [install handoff MVP spec](../specs/2026-11-28-install-handoff-mvp-design.md) changed the order after Phase 3b. Two steps were added, pilot readiness and real tags, and Phase 4's AI work now waits until the pilot shows a need for it.
+
 Only Phase 1 has a detailed, step-by-step plan today. Each later phase gets its detailed plan when the phase before it is finished, and you approve each one before any of its code is written.
 
 The reason is accuracy. A detailed plan contains the actual code. Code for Phase 3 depends on files that Phase 1 and Phase 2 create, so writing it now would mean guessing at things that do not exist yet. Planning one phase ahead keeps every plan checked against real, working code.
@@ -19,8 +21,10 @@ The reason is accuracy. A detailed plan contains the actual code. Code for Phase
 | 1. Tag identity | The project itself, tap verification, key derivation, the tag registry, tap passes, the simulator, and a first deployment | On the deployed demo you press "Tap" in the simulator, scan the QR with your phone, and the phone shows "Verified tap". Scanning the same code again shows it as not verified |
 | 2. Accounts and records | Sign-in by email code, the demo provider and tech, the access rules, the system page, tag setup and visit logging with typed fields and photos | A tech can set up a tag and log a visit end to end, typing the details by hand |
 | 3a. Tech side | Sign-in and photo hardening before strangers can sign in, kinds version 2 with filter size and quick checks, the "new install" box, next due dates, warranty registration, and the product name | A tech sets up a tag as a new install, and the system page shows when it is next due, the warranty deadline with "Mark registered", and quick checks |
-| 3b. Homeowner side | Email from brownietag.com, the handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's page with its due list and invites, and tune-up reminders with a stop link | All five demo scenes work, without AI |
-| 4. AI and demo readiness | The label reader, note to card, fallbacks, the daily cap, the model timing comparison, remaining rate limits, the phone checklist, the demo data script | The finished Stage 0 demo, ready to show a provider |
+| 3b. Homeowner side | Email from brownietag.com, the handoff QR and email invite, claiming a home, the homeowner's home page, "Request service", the provider's page with its due list and invites, and tune-up reminders with a stop link. Moved here from Phase 4 on 2026-11-28: the demo data script and the phone checklist | All five demo scenes work, without AI. This is the demo for provider meetings |
+| Pilot readiness (MVP step 3) | Editing a system's details after setup, a script that adds a real provider and its techs, a privacy page, the remaining rate limits (moved from Phase 4), the production site at brownietag.com, and the pilot's database queries | A real shop's tech can sign in on brownietag.com, and a typo in a serial number can be fixed |
+| Real tags (MVP step 4) | Keys for real tags, the tag registration endpoint, the chip setup tool, the printed label, and bench tests on the founder's own equipment | A real tag on the founder's furnace opens its page from a tap, verified, and from a scan |
+| 4. AI, waiting | The label reader, note to card, fallbacks, the daily cap and the model timing comparison. Set aside on 2026-11-28 until filling in details by hand becomes the bottleneck or provider meetings show the demo needs it | Label photos fill in the setup card, and notes become log cards |
 
 Phase 1 plan: [2026-11-26-phase-1-tag-identity.md](2026-11-26-phase-1-tag-identity.md)
 
@@ -37,12 +41,16 @@ Phase 3a plan: [2026-11-27-phase-3a-tech-side.md](2026-11-27-phase-3a-tech-side.
 | 1 | Sign in to Cloudflare once from the terminal. Run two commands that create secrets, so they never pass through the AI. Scan a QR with your iPhone and the borrowed Android phone. Decide whether to keep a private copy of the code on GitHub | $0 |
 | 2 | Decided on 2026-11-26: the provider is "Demo Heating & Air", your main address plays the tech, and the same address with +office plays the office. Turn on R2 in the Cloudflare dashboard, create a Resend account with your main address, load the demo provider with one command, and do the iPhone check | $0. Turning on R2 may ask for a card on file |
 | 3a | Decided on 2026-11-27: the name is Brownie, at brownietag.com, and Phase 3 is split by side. Approve the quick-check wording with the plan. Apply the migration, deploy and do the iPhone check | $0 |
-| 3b | Buy brownietag.com at Cloudflare Registrar and verify `mail.brownietag.com` with Resend, so sign-in codes and invites reach addresses other than yours. Play the homeowner on a second email address. Confirm the gift wording on the handoff | About $11.20 a year for the domain |
-| 4 | Create a Claude API account and add a few dollars of credit. Photograph the labels on your own equipment for the accuracy check. Choose the model from the timing results | A few dollars of API credit |
+| 3b | Buy brownietag.com at Cloudflare Registrar and verify `mail.brownietag.com` with Resend, so sign-in codes and invites reach addresses other than yours. Play the homeowner on a second email address. Confirm the gift wording on the handoff. Order the Stage 1 kit (USB encoder and 10 secure on-metal tags) when this phase's plan is approved | About $11.20 a year for the domain, and about $80 to $100 for the kit |
+| Pilot readiness | Write the privacy page and decide when a lawyer reviews it. Tell each pilot shop that you are added as an office member so you can fill in details. Approve the paid Cloudflare plan for the production site | $5 a month |
+| Real tags | Create the real-tag master key with one command and keep one offline copy in a password manager. Run the chip setup tool and the bench tests on your own equipment. Print the labels | Pilot tags, about $100 to $360 depending on the open vendor quote, and about $20 for label sheets (unverified) |
+| 4, waiting | Create a Claude API account and add a few dollars of credit. Photograph the labels on your own equipment for the accuracy check. Choose the model from the timing results | A few dollars of API credit |
 
 ## Order and dependencies
 
 The phases run in order. Phase 2 needs the tap passes from Phase 1. Phase 3 needs the records and sign-in from Phase 2. Phase 4 adds AI to screens that already work by typing, which is why AI comes last: every flow has a working manual path before AI is added on top.
+
+Pilot readiness needs Phase 3b's homeowner pages. Real tags need the production site from pilot readiness, because a real chip's link points at it for good. Writing the first real chip freezes the link format, the key scheme and the tag address.
 
 ## Phase 1 status
 
@@ -72,7 +80,7 @@ From the provider value changes approved on 2026-11-26 ([proposal](../specs/2026
 - **Start after Phase 2 merges.** Two changes touch Phase 2's finished work: the "This is a new install" checkbox on the setup page, and kinds version 2. Make them on Phase 3's branch, not Phase 2's.
 - **One additive migration:** seed kinds version 2 and add `places.reminders_off_at`. The `logs` table already accepts the new entry types.
 - **Phase 2's setup form shows every kind's fields at once,** so "Filter size" would appear for a water heater and be dropped on save. Decide whether to show fields per kind.
-- **The demo data script (Phase 4)** needs a system due in the next 60 days and a new install awaiting registration, so scene 5 and the warranty line have something to show.
+- **The demo data script (Phase 3b since 2026-11-28)** needs a system due in the next 60 days and a new install awaiting registration, so scene 5 and the warranty line have something to show.
 
 From Phase 2's reviews and its iPhone check (2026-11-27).
 
@@ -90,4 +98,4 @@ From Phase 2's reviews and its iPhone check (2026-11-27).
 
 ## What happens after Stage 0
 
-Not planned here. The spec lists the specs that follow, starting with what the pilot needs: a second provider logging on an existing tag, anonymized history, provider signup and swapping the service button.
+Changed on 2026-11-28 by the [install handoff MVP spec](../specs/2026-11-28-install-handoff-mvp-design.md). The pilot runs with one provider per home, so pilot readiness and real tags come first, each with its own plan. The spec for a second provider logging on an existing tag, anonymized history, provider signup and swapping the service button follows if the pilot goes well. Until then the pilot does not test the brief's second-provider kill criterion.
