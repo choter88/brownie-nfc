@@ -4,6 +4,7 @@ A tag on a home system opens that system's record. This repository holds the Sta
 
 - Design: [docs/superpowers/specs/2026-11-26-stage-0-demo-design.md](docs/superpowers/specs/2026-11-26-stage-0-demo-design.md)
 - Roadmap: [docs/superpowers/plans/2026-11-26-stage-0-roadmap.md](docs/superpowers/plans/2026-11-26-stage-0-roadmap.md)
+- Pilot MVP, one page: [docs/mvp-spec.md](docs/mvp-spec.md)
 
 ## Everyday commands
 
