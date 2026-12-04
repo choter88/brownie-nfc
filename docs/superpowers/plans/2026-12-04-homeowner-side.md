@@ -121,6 +121,10 @@ This task changes things outside this computer. Each step that does so needs the
 **Files:**
 - Modify: `docs/superpowers/plans/2026-11-26-stage-0-roadmap.md`
 
+**Found when this task started, on 2026-12-04.** Step 1's read-only check showed that migration 0003 was already applied to the demo database on 2026-11-28, and that the demo was deployed that evening. No code on this branch has changed since, and the live demo's title and style sheet match this branch. So steps 2 and 3 were already done and were skipped. The database held 1 setup entry and 2 visits, and no warranty entry.
+
+**Changed during execution.** The `homeowner-side` worktree in step 7 was made from this branch's head before the merge, not from `main` after it, so Tasks 2 to 6 could start while the founder took the look in step 4. It is the same code `main` holds once this branch is merged.
+
 - [ ] **Step 1: Check the demo database before changing it (read-only)**
 
 ```bash
