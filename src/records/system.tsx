@@ -214,6 +214,7 @@ function RecordPage(props: {
   const { thing, access } = props;
   return (
     <Layout title={thing.name}>
+      {access.view === "owner" ? <ProviderHeader name={thing.service_provider_name} logo={thing.service_provider_logo} /> : null}
       <h1>{thing.name}</h1>
       <p>{thing.place_label || "Home without a label"}</p>
       <img class="unit" src={`/photo/${thing.unit_photo_id}`} alt={`The ${thing.kind_name.toLowerCase()}`} />
@@ -248,11 +249,24 @@ function RecordPage(props: {
       ) : null}
 
       <NotWorking thing={thing} />
+      {access.view === "owner" ? (
+        <div class="actions">
+          <CallButton phone={thing.service_provider_phone} />
+        </div>
+      ) : null}
 
       <h2>History</h2>
       {props.logs.map((log) => (
         <Entry log={log} timeZone={props.timeZone} />
       ))}
+      {access.view === "owner" ? (
+        <>
+          <p>
+            <a href="/home">All your systems</a>
+          </p>
+          <p class="hint">Maintained with {APP_NAME}</p>
+        </>
+      ) : null}
       {access.canLog ? <script src="/photo.js" defer></script> : null}
     </Layout>
   );

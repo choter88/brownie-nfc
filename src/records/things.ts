@@ -82,36 +82,31 @@ export async function listKinds(db: D1Database): Promise<Kind[]> {
   return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, ...readDefinition(k.definition) }));
 }
 
-export async function getThing(db: D1Database, id: string): Promise<ThingRecord | null> {
-  const row = await db
-    .prepare(
-      `SELECT t.id, t.name, t.details, t.unit_photo_id, t.label_photo_id, t.created_at,
-         k.name AS kind_name, k.definition,
-         pl.id AS place_id, pl.label AS place_label, pl.owner_person_id,
-         t.service_provider_id, sp.name AS service_provider_name, sp.phone AS service_provider_phone,
-         sp.logo AS service_provider_logo, cp.name AS installed_by,
-         (SELECT uid FROM tags WHERE thing_id = t.id AND status = 'active') AS tag_uid,
-         (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants,
-         (SELECT json_extract(card, '$.new_install') FROM logs WHERE thing_id = t.id AND type = 'setup') AS new_install,
-         (SELECT max(created_at) FROM logs WHERE thing_id = t.id AND type = 'visit') AS last_visit_at,
-         (SELECT created_at FROM logs WHERE thing_id = t.id AND type = 'warranty_registered') AS registered_at
-       FROM things t
-       JOIN kinds k ON k.id = t.kind_id
-       JOIN places pl ON pl.id = t.place_id
-       LEFT JOIN providers sp ON sp.id = t.service_provider_id
-       LEFT JOIN providers cp ON cp.id = t.created_by_provider_id
-       WHERE t.id = ?`,
-    )
-    .bind(id)
-    .first<
-      Omit<ThingRecord, "details" | keyof KindDefinition | "grant_provider_ids" | "new_install"> & {
-        details: string;
-        definition: string;
-        grants: string;
-        new_install: number | null;
-      }
-    >();
-  if (!row) return null;
+type ThingRow = Omit<ThingRecord, "details" | keyof KindDefinition | "grant_provider_ids" | "new_install"> & {
+  details: string;
+  definition: string;
+  grants: string;
+  new_install: number | null;
+};
+
+/** Reads whole systems. Each caller adds the WHERE clause that picks which ones. */
+export const SELECT_THINGS = `SELECT t.id, t.name, t.details, t.unit_photo_id, t.label_photo_id, t.created_at,
+    k.name AS kind_name, k.definition,
+    pl.id AS place_id, pl.label AS place_label, pl.owner_person_id,
+    t.service_provider_id, sp.name AS service_provider_name, sp.phone AS service_provider_phone,
+    sp.logo AS service_provider_logo, cp.name AS installed_by,
+    (SELECT uid FROM tags WHERE thing_id = t.id AND status = 'active') AS tag_uid,
+    (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants,
+    (SELECT json_extract(card, '$.new_install') FROM logs WHERE thing_id = t.id AND type = 'setup') AS new_install,
+    (SELECT max(created_at) FROM logs WHERE thing_id = t.id AND type = 'visit') AS last_visit_at,
+    (SELECT created_at FROM logs WHERE thing_id = t.id AND type = 'warranty_registered') AS registered_at
+  FROM things t
+  JOIN kinds k ON k.id = t.kind_id
+  JOIN places pl ON pl.id = t.place_id
+  LEFT JOIN providers sp ON sp.id = t.service_provider_id
+  LEFT JOIN providers cp ON cp.id = t.created_by_provider_id`;
+
+export function toThing(row: ThingRow): ThingRecord {
   const { definition, grants, details, new_install, ...rest } = row;
   return {
     ...rest,
@@ -120,6 +115,20 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
     grant_provider_ids: JSON.parse(grants),
     new_install: new_install === 1,
   };
+}
+
+export async function getThing(db: D1Database, id: string): Promise<ThingRecord | null> {
+  const row = await db.prepare(`${SELECT_THINGS} WHERE t.id = ?`).bind(id).first<ThingRow>();
+  return row ? toThing(row) : null;
+}
+
+/** Every system in the homes this person owns, home by home, in the order they were set up. */
+export async function thingsOwnedBy(db: D1Database, personId: string): Promise<ThingRecord[]> {
+  const { results } = await db
+    .prepare(`${SELECT_THINGS} WHERE pl.owner_person_id = ? ORDER BY pl.created_at, pl.rowid, t.created_at, t.rowid`)
+    .bind(personId)
+    .all<ThingRow>();
+  return results.map(toThing);
 }
 
 /**

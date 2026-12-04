@@ -4,10 +4,12 @@ import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
+import { homeRoutes } from "./records/home";
 import { photoRoutes } from "./records/photos";
 import { setupRoutes } from "./records/setup";
 import { systemRoutes } from "./records/system";
-import { signinRoutes } from "./signin/routes";
+import { signInLink, signinRoutes } from "./signin/routes";
+import { signedIn } from "./signin/session";
 import { tagRoutes } from "./tags/routes";
 import { simRoutes } from "./tags/simulator";
 
@@ -45,14 +47,21 @@ app.use(async (c, next) => {
   c.header("X-Robots-Tag", "noindex");
 });
 
-app.get("/", (c) =>
-  c.html(
+app.get("/", async (c) => {
+  // A signed-in person goes to their own page.
+  if (await signedIn(c)) return c.redirect("/home", 302);
+  return c.html(
     <Layout title={APP_NAME}>
       <h1>{APP_NAME}</h1>
       <p>Tap a tag or scan its code to open a system.</p>
+      <p>
+        <a class="button" href={signInLink("/")}>
+          Sign in
+        </a>
+      </p>
     </Layout>,
-  ),
-);
+  );
+});
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
@@ -60,6 +69,7 @@ app.route("/", signinRoutes);
 app.route("/", photoRoutes);
 app.route("/", setupRoutes);
 app.route("/", systemRoutes);
+app.route("/", homeRoutes);
 
 app.notFound((c) =>
   c.html(
