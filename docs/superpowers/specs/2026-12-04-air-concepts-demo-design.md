@@ -1,7 +1,7 @@
 # Air Concepts demo: design spec
 
 - Date: 2026-12-04
-- Status: Draft, awaiting founder review. Nothing here is built.
+- Status: Approved by the founder on 2026-12-04, with all 12 recommendations in section 15 accepted as written. Nothing here is built yet.
 - Builds on: [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md), [Stage 0 demo design](2026-11-26-stage-0-demo-design.md), [roadmap](../plans/2026-11-26-stage-0-roadmap.md)
 - Sources: the founder's request of 2026-12-04 and four answers given the same day: the meeting is 1 to 2 weeks out, no NFC hardware is in hand, the label reader is wanted and built last, and the domain in hand is trybrownie.com
 - Audience: the founder. A step-by-step plan follows this spec, and you approve it before any code is written.
