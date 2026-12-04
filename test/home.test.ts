@@ -9,6 +9,7 @@ describe("home page", () => {
     expect(await res.text()).toContain("Brownie");
     expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
   });
 
   it("redirects plain HTTP to HTTPS outside local", async () => {

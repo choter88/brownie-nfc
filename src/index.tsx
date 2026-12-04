@@ -41,6 +41,8 @@ app.use(csrf());
 app.use(async (c, next) => {
   await next();
   c.header("Cache-Control", "no-store");
+  // Nothing here belongs in a search engine: pages are personal, and the demo shows sample data.
+  c.header("X-Robots-Tag", "noindex");
 });
 
 app.get("/", (c) =>

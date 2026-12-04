@@ -29,7 +29,7 @@ const visits = async (thingId: string) =>
     .results;
 
 describe("the system page, by who is looking (spec section 7, rows 1 and 5 to 8)", () => {
-  it("row 1: shows a visitor who is not signed in the minimal card, by tap or QR", async () => {
+  it("row 1: shows a visitor who is not signed in the public card, by tap or QR", async () => {
     const { thingId, tagUid, unitPhotoId } = await addProviderWithThing();
     const browser = new Browser();
     expect((await tap(browser, tagUid)).headers.get("location")).toBe(`/s/${thingId}`);
@@ -60,7 +60,7 @@ describe("the system page, by who is looking (spec section 7, rows 1 and 5 to 8)
     expect(page).toContain("Make log card");
   });
 
-  it("row 7: shows a tech from another provider, or anyone else signed in, the minimal card", async () => {
+  it("row 7: shows a tech from another provider, or anyone else signed in, the public card", async () => {
     const { thingId, tagUid } = await addProviderWithThing();
     const other = await addProviderWithThing();
     for (const personId of [other.techId, (await addPerson()).id]) {
@@ -234,13 +234,13 @@ async function claimedBy(placeId: string): Promise<Browser> {
 const pageFor = async (browser: Browser, thingId: string) => (await browser.get(`/s/${thingId}`)).text();
 
 describe("next due (spec sections 6 and 13)", () => {
-  it("counts 12 months from setup when there is no visit, for the provider and the owner", async () => {
+  it("counts 12 months from setup when there is no visit, for the provider, the owner and a stranger", async () => {
     const setUpAt = Date.now() - 30 * DAY;
     const seeded = await addProviderWithThing({ kindId: FURNACE_V2, createdAt: setUpAt });
     const line = `Next tune-up due: ${month(addMonths(setUpAt, 12))}`;
     expect(await pageFor(await signedInAs(seeded.techId), seeded.thingId)).toContain(line);
     expect(await pageFor(await claimedBy(seeded.placeId), seeded.thingId)).toContain(line);
-    expect(await pageFor(new Browser(), seeded.thingId)).not.toContain("tune-up");
+    expect(await pageFor(new Browser(), seeded.thingId)).toContain(line);
   });
 
   it("counts from the latest visit", async () => {
@@ -268,15 +268,14 @@ describe("next due (spec sections 6 and 13)", () => {
 });
 
 describe("quick checks (spec section 8.4, step 5)", () => {
-  it("shows a version 2 furnace's gas line and checks to the owner and the provider, not to a stranger", async () => {
+  it("shows a version 2 furnace's gas line and checks to the owner, the provider and a stranger", async () => {
     const seeded = await addProviderWithThing({ kindId: FURNACE_V2 });
-    for (const browser of [await signedInAs(seeded.techId), await claimedBy(seeded.placeId)]) {
+    for (const browser of [await signedInAs(seeded.techId), await claimedBy(seeded.placeId), new Browser()]) {
       const page = await pageFor(browser, seeded.thingId);
       expect(page).toContain("Not working?");
       expect(page).toContain("If you smell gas, leave the home and call your gas company.");
       expect(page).toContain("Check that the furnace power switch is on.");
     }
-    expect(await pageFor(new Browser(), seeded.thingId)).not.toContain("Not working?");
   });
 });
 

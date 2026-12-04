@@ -40,7 +40,12 @@ export type ThingRecord = KindDefinition & {
   place_id: string;
   place_label: string | null;
   owner_person_id: string | null;
+  /** The provider that holds the service button. */
+  service_provider_id: string | null;
   service_provider_name: string | null;
+  /** For the Call button and the logo on the public card and the owner's pages. */
+  service_provider_phone: string | null;
+  service_provider_logo: string | null;
   tag_uid: string | null;
   grant_provider_ids: string[];
   /** The provider that set the system up. */
@@ -83,7 +88,8 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
       `SELECT t.id, t.name, t.details, t.unit_photo_id, t.label_photo_id, t.created_at,
          k.name AS kind_name, k.definition,
          pl.id AS place_id, pl.label AS place_label, pl.owner_person_id,
-         sp.name AS service_provider_name, cp.name AS installed_by,
+         t.service_provider_id, sp.name AS service_provider_name, sp.phone AS service_provider_phone,
+         sp.logo AS service_provider_logo, cp.name AS installed_by,
          (SELECT uid FROM tags WHERE thing_id = t.id AND status = 'active') AS tag_uid,
          (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants,
          (SELECT json_extract(card, '$.new_install') FROM logs WHERE thing_id = t.id AND type = 'setup') AS new_install,

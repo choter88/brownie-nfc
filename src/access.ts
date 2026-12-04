@@ -20,7 +20,7 @@ export type Target = { blankTag: string } | { thing: ThingFacts };
 
 export type Access = {
   /**
-   * minimal:          the stranger card: unit photo and "Maintained with [app] by [provider]"
+   * minimal:          the public card (spec section 7). The name is from before 2026-11-28
    * not_set_up:       "This tag is not set up yet."
    * setup_needs_tap:  a tech at a blank tag without a valid tap pass
    * setup:            the setup screen
