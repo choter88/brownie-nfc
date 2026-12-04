@@ -10,7 +10,7 @@
     "ENV": "local",
     "TAP_PASS_MINUTES": "30",
     // Resend's test sender. It delivers only to the address the Resend account was created with.
-    // Phase 3b replaces it with an address on brownietag.com.
+    // Tests and runs on this computer keep it, and send nothing. The demo has its own sender below.
     "EMAIL_FROM": "Brownie <onboarding@resend.dev>"
   },
   "d1_databases": [
@@ -31,10 +31,14 @@
   // Bindings and variables are not inherited by environments, so they are repeated here.
   "env": {
     "demo": {
+      // The demo's own address. The workers.dev address stays on beside it, so older links keep working.
+      "routes": [{ "pattern": "demo.trybrownie.com", "custom_domain": true }],
+      "workers_dev": true,
       "vars": {
         "ENV": "demo",
         "TAP_PASS_MINUTES": "30",
-        "EMAIL_FROM": "Brownie <onboarding@resend.dev>"
+        // A sender on the founder's own domain, verified with Resend, so email reaches any address.
+        "EMAIL_FROM": "Brownie <hello@mail.trybrownie.com>"
       },
       "d1_databases": [
         {
