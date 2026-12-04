@@ -3607,7 +3607,7 @@ This task changes things outside this computer. Each step that does so needs the
 
 Run: `npm test && npm run typecheck`
 
-Expected: 28 test files and 306 tests passed, and the type check prints no errors.
+Expected: 28 test files and 313 tests passed, and the type check prints no errors.
 
 Then ask for the final security review on Fable, covering the whole branch against `main`. It should look hardest at:
 
@@ -3627,6 +3627,8 @@ A small fix that only hardens security is made without asking, written down unde
 
 In Resend, open Domains and add `mail.trybrownie.com`. If Resend offers a "Sign in to Cloudflare" button, press it so Resend adds its own records. If it does not, copy each record Resend lists into the DNS page for trybrownie.com in Cloudflare, exactly as shown. The records sit under `mail.` only. The Google mail on trybrownie.com is not touched. Wait until Resend shows the domain as Verified.
 
+**Done on 2026-12-04.** Resend shows the domain as Verified, and the lookup below returns the signing record. The Google mail records on trybrownie.com are unchanged.
+
 A second look from the terminal, read-only:
 
 ```bash
@@ -3639,6 +3641,8 @@ Expected: one long line that starts with `"p=`. Resend's own Verified mark is wh
 
 In the Cloudflare dashboard, open Workers & Pages, then Plans, and choose Workers Paid, $5 a month. This is decision 8 of the demo spec. It lifts the 10 ms processor limit that first loads have gone over. It can be cancelled after the meeting.
 
+**Found on 2026-12-04.** The founder's Cloudflare account already has Workers Paid, for another project. The plan covers the whole account, and this login has one account, so nothing was bought.
+
 - [ ] **Step 4: The logo, if the founder has it**
 
 Save Air Concepts' logo as `public/brand/air-concepts.png`. The name must be lower case letters, digits and dashes, ending in `.png`, `.svg`, `.jpg`, `.jpeg` or `.webp`. Keep it under about 200 KB and at least 112 pixels tall. If the file has another ending, use that ending here and in step 9.
@@ -3649,6 +3653,8 @@ git commit -m "Add the Air Concepts logo"
 ```
 
 Without a file, skip this step. Pages then show the provider's name as text, and the logo arrives with plan 2.
+
+**Done on 2026-12-04, with a caution.** The founder supplied the logo as a PNG of 191 by 61 pixels with a clear background. That is below the 112 pixels asked for above, so it will look a little soft on a phone. A larger file replaces it when the founder has one.
 
 - [ ] **Step 5: Give the demo its own address and sender**
 
@@ -3700,7 +3706,7 @@ npm test && npm run typecheck
 npx wrangler deploy --env demo --dry-run
 ```
 
-Expected: `worker-configuration.d.ts` now lists both senders for `EMAIL_FROM`. 28 test files and 306 tests pass. The dry run uploads nothing and ends with a list that shows `env.EMAIL_FROM ("Brownie <hello@mail.trybrownie.com>")`.
+Expected: `worker-configuration.d.ts` now lists both senders for `EMAIL_FROM`. 28 test files and 313 tests pass. The dry run uploads nothing and ends with a list that shows `env.EMAIL_FROM ("Brownie <hello@mail.trybrownie.com>")`.
 
 ```bash
 git add wrangler.jsonc worker-configuration.d.ts
@@ -3749,6 +3755,8 @@ npx wrangler d1 execute DB --env demo --remote --command "UPDATE providers SET p
 ```
 
 Expected: one row changed. The demo has one provider.
+
+**Changed on 2026-12-04.** The founder gave the number in the conversation and asked for it to be used, so the command is run from the conversation with the founder's yes, with the number written as (area code) and seven digits and no extension. The number is not written into this repository.
 
 - [ ] **Step 10: The check on the phones (founder)**
 
