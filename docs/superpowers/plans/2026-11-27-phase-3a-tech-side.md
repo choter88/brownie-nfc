@@ -88,7 +88,7 @@ Each of these fills a gap in the spec or departs from it slightly. The founder a
 8. **One registration per system is a database rule,** a unique index on registration entries, so two presses at once cannot both write.
 9. **Quick checks sit below the visit form and above the history,** so the note box stays near the top of a tech's screen. The owner sees no visit form, so for the owner they come right after the details. Phase 3b puts "Request service" right below them.
 10. **Signing in ends every older session of that person: one signed-in browser per person.** A lost phone stops working as soon as its owner signs in on another. The cost: a tech who signs in on a laptop is signed out on the phone. If pilot techs work from two devices, keep the newest few sessions instead.
-11. **When three codes were sent in 15 minutes, the code form is shown instead of the email form.** That ends the cheapest block: three requests and nothing else. A stranger who also types five wrong codes can still hold an address for up to 15 minutes. That is the price of the five-try limit that stops guessing, and every email-code sign-in has it. Tying each code to the browser that asked would stop the wrong-code trick but bring back the three-request block, so it is not done.
+11. **When three codes were sent in 15 minutes, the code form is shown instead of the email form.** That ends the cheapest block: three requests and nothing else. A stranger who also types five wrong codes against each new code can keep an address blocked for as long as they keep at it, because nothing limits how often codes are checked (corrected on 2026-11-28 after the final review). Phase 3b must close this before the domain is verified, and its plan proposes how. That is the price of the five-try limit that stops guessing, and every email-code sign-in has it. Tying each code to the browser that asked would stop the wrong-code trick but bring back the three-request block, so it is not done.
 12. **Photos nobody attached are removed on the next upload once they are a day old,** 50 at a time, rows first and then files. A failed clean-up never fails the upload. A photo on a form left open for more than a day has to be taken again.
 13. **The product name goes on the pages and on the sender's display name now.** The sending address stays Resend's test sender until Phase 3b verifies the domain.
 
@@ -301,6 +301,8 @@ git commit -m "Name the product Brownie"
 ---
 
 ### Task 2: Kinds version 2, one registration per system, and indexes
+
+Change recorded during execution (2026-11-28, final review): with the unique index alone, an `INSERT OR REPLACE` of a second registration would have deleted the first without firing `logs_no_delete`. Migration 0003 also has a trigger, `logs_one_registration`, that quietly skips a second registration for the same system, like `logs_no_replace` in migration 0002. The test now checks that a second insert and a replace both leave the first entry. The code blocks in this task show the code as first planned.
 
 **Files:**
 - Create: `migrations/0003_kinds_v2.sql`
@@ -716,6 +718,8 @@ git commit -m "Add kinds version 2, one warranty registration per system, and lo
 
 ### Task 3: Sign-in that a stranger cannot block, and one session per person
 
+Change recorded during execution (2026-11-28, final review): the code form said a code was on its way even when the limit had stopped a new one. It now says "Check your email for the newest 6-digit code sent to ...", which is true in every case. The code blocks in this task show the code as first planned.
+
 **Files:**
 - Modify: `src/signin/routes.tsx`, `src/signin/session.ts`, `test/signin.test.ts`
 
@@ -1052,6 +1056,10 @@ git commit -m "Keep sign-in open to the owner of an address, and end older sessi
 ---
 
 ### Task 4: Capped photo reads and removing photos nobody attached
+
+Change recorded during execution (2026-11-27, task review): joining a body that arrived in very many small pieces passed one argument per piece to `concatBytes`, which fails past about 100,000 pieces and would have answered 500. `readUpTo` now copies the pieces into one buffer of the final size, and a test sends 300,000 one-byte pieces. The code blocks in this task show the code as first planned.
+
+Change recorded during execution (2026-11-28, final review): the stray photo query checked each photo against the systems and the log entries one at a time, so every upload read those tables once per photo, enough to use up D1's free daily reads during the pilot. It now subtracts the photos in use as sets, reading each table once, and the test also keeps a label photo. The code blocks in this task show the code as first planned.
 
 **Files:**
 - Modify: `src/records/photos.ts`, `test/photos.test.ts`
@@ -2473,6 +2481,8 @@ git commit -m "Set up tags on kinds version 2, with per-kind fields and the new 
 ---
 
 ### Task 6: Next due, warranty registration and quick checks on the system page
+
+Change recorded during execution (2026-11-28, final review): a test now checks that pressing "Mark registered" right after a tap records it as verified on site. The code blocks in this task show the code as first planned.
 
 **Files:**
 - Create: `src/records/due.ts`, `test/due.test.ts`

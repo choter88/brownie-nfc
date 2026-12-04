@@ -10,8 +10,8 @@
     "ENV": "local",
     "TAP_PASS_MINUTES": "30",
     // Resend's test sender. It delivers only to the address the Resend account was created with.
-    // Phase 3 replaces it with an address on our own domain.
-    "EMAIL_FROM": "Home systems demo <onboarding@resend.dev>"
+    // Phase 3b replaces it with an address on brownietag.com.
+    "EMAIL_FROM": "Brownie <onboarding@resend.dev>"
   },
   "d1_databases": [
     {
@@ -34,7 +34,7 @@
       "vars": {
         "ENV": "demo",
         "TAP_PASS_MINUTES": "30",
-        "EMAIL_FROM": "Home systems demo <onboarding@resend.dev>"
+        "EMAIL_FROM": "Brownie <onboarding@resend.dev>"
       },
       "d1_databases": [
         {

@@ -5,12 +5,13 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { accessFor, type Access } from "../access";
 import type { AppEnv } from "../env";
-import { formatDate, viewerTimeZone } from "../pages/format";
+import { formatDate, formatMonth, viewerTimeZone } from "../pages/format";
 import { APP_NAME, Layout } from "../pages/layout";
 import { PhotoInput } from "../pages/photo-input";
 import { signInLink } from "../signin/routes";
 import { signedIn, type SignedIn } from "../signin/session";
 import { readTapPass } from "../tags/pass";
+import { nextDueAt, warrantyDueAt } from "./due";
 import { isOwnUnusedPhoto } from "./photos";
 import { getThing, logsFor, type LogEntry, type ThingRecord, type VisitCard } from "./things";
 
@@ -63,7 +64,13 @@ function MinimalCard(props: { thing: ThingRecord; me: SignedIn | null }) {
 
 function Entry(props: { log: LogEntry; timeZone: string }) {
   const { log } = props;
-  const title = { setup: "Tag placed", visit: "Visit", service_request: "Service request", correction: "Correction" }[log.type];
+  const title = {
+    setup: "Tag placed",
+    visit: "Visit",
+    service_request: "Service request",
+    warranty_registered: "Warranty registered",
+    correction: "Correction",
+  }[log.type];
   return (
     <div class="entry">
       <p>
@@ -102,6 +109,67 @@ function Entry(props: { log: LogEntry; timeZone: string }) {
   );
 }
 
+/** Next due, and for a new install the install and warranty lines (spec sections 8.4 and 8.6). */
+function ServiceLines(props: { thing: ThingRecord; access: Access; timeZone: string }) {
+  const { thing, access, timeZone } = props;
+  const due = nextDueAt(thing);
+  const warrantyDue = warrantyDueAt(thing);
+  return (
+    <>
+      {due === null ? null : due < Date.now() ? (
+        <p class="warn">Tune-up was due in {formatMonth(due, timeZone)}.</p>
+      ) : (
+        <p>Next tune-up due: {formatMonth(due, timeZone)}</p>
+      )}
+      {thing.new_install ? (
+        <p>
+          Installed by {thing.installed_by ?? "its provider"} on {formatDate(thing.created_at, timeZone, false)}.
+        </p>
+      ) : null}
+      {thing.registered_at !== null ? (
+        <p class="ok">Warranty registered on {formatDate(thing.registered_at, timeZone, false)}.</p>
+      ) : null}
+      {warrantyDue !== null ? (
+        <>
+          <p class="warn">Warranty registration due by {formatDate(warrantyDue, timeZone, false)}.</p>
+          <p class="hint">Most manufacturers need registration within 60 days for the full warranty.</p>
+          {access.canLog ? (
+            <form method="post" action={`/s/${thing.id}/registered`}>
+              <button type="submit">Mark registered</button>
+            </form>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The kind's safety line and quick checks, for when something stops working (spec section 8.4, step 5). */
+function NotWorking(props: { thing: ThingRecord }) {
+  const { thing } = props;
+  if (!thing.warning && thing.quick_checks.length === 0) return null;
+  return (
+    <>
+      <h2>Not working?</h2>
+      {thing.warning ? (
+        <p class="warn">
+          <strong>{thing.warning}</strong>
+        </p>
+      ) : null}
+      {thing.quick_checks.length ? (
+        <>
+          <p>Try these first:</p>
+          <ul>
+            {thing.quick_checks.map((check) => (
+              <li>{check}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function RecordPage(props: {
   thing: ThingRecord;
   access: Access;
@@ -127,6 +195,7 @@ function RecordPage(props: {
         </tbody>
       </table>
       {thing.label_photo_id ? <img class="preview" src={`/photo/${thing.label_photo_id}`} alt="The label" /> : null}
+      <ServiceLines thing={thing} access={access} timeZone={props.timeZone} />
 
       {access.canLog ? (
         <form method="post" action={`/s/${thing.id}/log/draft`}>
@@ -144,6 +213,8 @@ function RecordPage(props: {
           <button type="submit">Make log card</button>
         </form>
       ) : null}
+
+      <NotWorking thing={thing} />
 
       <h2>History</h2>
       {props.logs.map((log) => (
@@ -329,5 +400,26 @@ systemRoutes.post("/s/:thingId/logs", async (c) => {
       Date.now(),
     )
     .run();
+  return c.redirect(`/s/${thing.id}`, 303);
+});
+
+// Spec section 8.6: a member of a provider with a grant marks a new install's warranty registered,
+// after registering it on the manufacturer's site. The database keeps one such entry per system,
+// so a second press writes nothing.
+systemRoutes.post("/s/:thingId/registered", async (c) => {
+  const loaded = await load(c);
+  if (!loaded) return notFound(c);
+  const { thing, me, access } = loaded;
+  if (!access.canLog || !me) return cannotLog(c, thing.id);
+
+  if (thing.new_install) {
+    await c.env.DB.prepare(
+      `INSERT INTO logs (id, thing_id, type, author_person_id, author_provider_id, card, verified_on_site, created_at)
+       VALUES (?, ?, 'warranty_registered', ?, ?, '{}', ?, ?)
+       ON CONFLICT DO NOTHING`,
+    )
+      .bind(crypto.randomUUID(), thing.id, me.personId, access.providerId, access.verifiedOnSite ? 1 : 0, Date.now())
+      .run();
+  }
   return c.redirect(`/s/${thing.id}`, 303);
 });

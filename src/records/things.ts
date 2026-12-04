@@ -3,10 +3,33 @@
 import type { Access } from "../access";
 
 export type KindField = { key: string; label: string };
-export type Kind = { id: string; slug: string; name: string; fields: KindField[] };
+
+/** What a kind's definition holds (spec section 6). Version 1 has fields only. */
+export type KindDefinition = {
+  fields: KindField[];
+  /** Months between tune-ups, or null for a kind without an interval. */
+  service_every_months: number | null;
+  /** Safe checks a homeowner can make before asking for service. */
+  quick_checks: string[];
+  /** A safety line shown above the checks, such as the gas warning. */
+  warning: string | null;
+};
+
+export type Kind = { id: string; slug: string; name: string } & KindDefinition;
+
+/** Reads a definition from the database, filling in what version 1 leaves out. */
+export function readDefinition(json: string): KindDefinition {
+  const d = JSON.parse(json);
+  return {
+    fields: d.fields,
+    service_every_months: d.service_every_months ?? null,
+    quick_checks: d.quick_checks ?? [],
+    warning: d.warning ?? null,
+  };
+}
 
 /** One system with everything its page and the access rules need. */
-export type ThingRecord = {
+export type ThingRecord = KindDefinition & {
   id: string;
   name: string;
   details: Record<string, string>;
@@ -14,20 +37,26 @@ export type ThingRecord = {
   label_photo_id: string | null;
   created_at: number;
   kind_name: string;
-  fields: KindField[];
   place_id: string;
   place_label: string | null;
   owner_person_id: string | null;
   service_provider_name: string | null;
   tag_uid: string | null;
   grant_provider_ids: string[];
+  /** The provider that set the system up. */
+  installed_by: string | null;
+  /** The setup entry says the equipment was installed on that visit. False for Phase 2 entries. */
+  new_install: boolean;
+  /** The latest visit by any provider, so next due is the same for everyone who may see it. */
+  last_visit_at: number | null;
+  registered_at: number | null;
 };
 
 export type VisitCard = { summary: string; work_done: string[]; parts: string[]; follow_up: string };
 
 export type LogEntry = {
   id: string;
-  type: "setup" | "visit" | "service_request" | "correction";
+  type: "setup" | "visit" | "service_request" | "warranty_registered" | "correction";
   raw_note: string | null;
   card: Partial<VisitCard>;
   photo_ids: string[];
@@ -45,7 +74,7 @@ export async function listKinds(db: D1Database): Promise<Kind[]> {
        ORDER BY rowid`,
     )
     .all<{ id: string; slug: string; name: string; definition: string }>();
-  return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, fields: JSON.parse(k.definition).fields }));
+  return results.map((k) => ({ id: k.id, slug: k.slug, name: k.name, ...readDefinition(k.definition) }));
 }
 
 export async function getThing(db: D1Database, id: string): Promise<ThingRecord | null> {
@@ -54,24 +83,36 @@ export async function getThing(db: D1Database, id: string): Promise<ThingRecord 
       `SELECT t.id, t.name, t.details, t.unit_photo_id, t.label_photo_id, t.created_at,
          k.name AS kind_name, k.definition,
          pl.id AS place_id, pl.label AS place_label, pl.owner_person_id,
-         sp.name AS service_provider_name,
+         sp.name AS service_provider_name, cp.name AS installed_by,
          (SELECT uid FROM tags WHERE thing_id = t.id AND status = 'active') AS tag_uid,
-         (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants
+         (SELECT json_group_array(provider_id) FROM grants WHERE thing_id = t.id AND revoked_at IS NULL) AS grants,
+         (SELECT json_extract(card, '$.new_install') FROM logs WHERE thing_id = t.id AND type = 'setup') AS new_install,
+         (SELECT max(created_at) FROM logs WHERE thing_id = t.id AND type = 'visit') AS last_visit_at,
+         (SELECT created_at FROM logs WHERE thing_id = t.id AND type = 'warranty_registered') AS registered_at
        FROM things t
        JOIN kinds k ON k.id = t.kind_id
        JOIN places pl ON pl.id = t.place_id
        LEFT JOIN providers sp ON sp.id = t.service_provider_id
+       LEFT JOIN providers cp ON cp.id = t.created_by_provider_id
        WHERE t.id = ?`,
     )
     .bind(id)
-    .first<Omit<ThingRecord, "details" | "fields" | "grant_provider_ids"> & { details: string; definition: string; grants: string }>();
+    .first<
+      Omit<ThingRecord, "details" | keyof KindDefinition | "grant_provider_ids" | "new_install"> & {
+        details: string;
+        definition: string;
+        grants: string;
+        new_install: number | null;
+      }
+    >();
   if (!row) return null;
-  const { definition, grants, details, ...rest } = row;
+  const { definition, grants, details, new_install, ...rest } = row;
   return {
     ...rest,
+    ...readDefinition(definition),
     details: JSON.parse(details),
-    fields: JSON.parse(definition).fields,
     grant_provider_ids: JSON.parse(grants),
+    new_install: new_install === 1,
   };
 }
 

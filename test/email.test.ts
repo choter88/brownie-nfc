@@ -25,7 +25,7 @@ describe("sendEmail (spec section 4.5)", () => {
     expect(init.method).toBe("POST");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer re_test_key");
     expect(JSON.parse(init.body as string)).toEqual({
-      from: "Home systems demo <onboarding@resend.dev>",
+      from: "Brownie <onboarding@resend.dev>",
       to: email.to,
       subject: email.subject,
       text: email.text,

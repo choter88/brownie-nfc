@@ -30,6 +30,7 @@ export type Access = {
   view: "minimal" | "not_set_up" | "setup_needs_tap" | "setup" | "provider" | "owner";
   /** The provider this person acts for when setting up or logging. */
   providerId: string | null;
+  /** May log a visit, and mark a new install's warranty registered (spec section 7, rows 5 and 6). */
   canLog: boolean;
   /** A visit logged now is marked verified on site. */
   verifiedOnSite: boolean;

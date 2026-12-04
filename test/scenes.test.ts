@@ -34,7 +34,7 @@ describe("Phase 2 end to end", () => {
     await phone.post("/signin/code", { email: tech.email, code: codeSentTo(logSpy, tech.email), next: `/setup/${uid}` });
     const form = await (await phone.get(`/setup/${uid}`)).text();
     expect(form).toContain("Set up this tag");
-    const furnace = form.match(/<option value="([^"]+)">Furnace<\/option>/)![1];
+    const furnace = form.match(/<option value="([^"]+)"[^>]*>Furnace<\/option>/)![1];
 
     const photo = await phone.send("/photos", {
       method: "POST",

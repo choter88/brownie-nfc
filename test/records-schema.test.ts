@@ -2,13 +2,11 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { addPerson, addProviderWithThing } from "./seed";
 
+type KindRow = { slug: string; version: number; definition: string };
+
 describe("kinds (spec section 6)", () => {
   it("seeds six kinds at version 1, each with the same four fields", async () => {
-    const { results } = await env.DB.prepare("SELECT slug, version, definition FROM kinds ORDER BY rowid").all<{
-      slug: string;
-      version: number;
-      definition: string;
-    }>();
+    const { results } = await env.DB.prepare("SELECT slug, version, definition FROM kinds WHERE version = 1 ORDER BY rowid").all<KindRow>();
     expect(results.map((k) => k.slug)).toEqual([
       "furnace",
       "air_conditioner",
@@ -26,6 +24,86 @@ describe("kinds (spec section 6)", () => {
         "year_made",
       ]);
     }
+  });
+});
+
+describe("kinds version 2 (spec section 6)", () => {
+  const v2 = async () => {
+    const { results } = await env.DB.prepare("SELECT slug, version, definition FROM kinds WHERE version = 2 ORDER BY rowid").all<KindRow>();
+    return Object.fromEntries(results.map((k) => [k.slug, JSON.parse(k.definition)]));
+  };
+
+  it("adds all six kinds at version 2 and keeps version 1", async () => {
+    expect(Object.keys(await v2())).toEqual(["furnace", "air_conditioner", "heat_pump", "water_heater", "boiler", "other"]);
+    const v1 = await env.DB.prepare("SELECT count(*) AS n FROM kinds WHERE version = 1").first<{ n: number }>();
+    expect(v1?.n).toBe(6);
+  });
+
+  it("adds Filter size to furnace, air conditioner and heat pump only", async () => {
+    const kinds = await v2();
+    for (const [slug, definition] of Object.entries(kinds)) {
+      const keys = definition.fields.map((f: { key: string }) => f.key);
+      const withFilter = ["furnace", "air_conditioner", "heat_pump"].includes(slug);
+      expect(keys).toEqual(["manufacturer", "model", "serial", "year_made", ...(withFilter ? ["filter_size"] : [])]);
+    }
+    expect(kinds.furnace.fields[4]).toEqual({ key: "filter_size", label: "Filter size" });
+  });
+
+  it("gives every kind but Other a 12 month interval and three or four quick checks", async () => {
+    for (const [slug, definition] of Object.entries(await v2())) {
+      if (slug === "other") {
+        expect(definition.service_every_months).toBeUndefined();
+        expect(definition.quick_checks).toBeUndefined();
+      } else {
+        expect(definition.service_every_months).toBe(12);
+        expect(definition.quick_checks.length).toBeGreaterThanOrEqual(3);
+        expect(definition.quick_checks.length).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
+  it("carries the gas line on furnace, boiler and water heater only", async () => {
+    const gas = "If you smell gas, leave the home and call your gas company.";
+    for (const [slug, definition] of Object.entries(await v2())) {
+      expect(definition.warning).toBe(["furnace", "boiler", "water_heater"].includes(slug) ? gas : undefined);
+    }
+  });
+
+  it("uses no em dashes in any text a homeowner sees", async () => {
+    const { results } = await env.DB.prepare("SELECT definition FROM kinds").all<{ definition: string }>();
+    for (const kind of results) expect(kind.definition).not.toMatch(/—/);
+  });
+});
+
+describe("warranty registration (spec section 8.6)", () => {
+  it("allows one warranty_registered entry per system", async () => {
+    const { thingId, techId } = await addProviderWithThing();
+    const other = await addProviderWithThing();
+    const mark = (id: string, thing: string, person: string) =>
+      env.DB.prepare(
+        `INSERT INTO logs (id, thing_id, type, author_person_id, card, verified_on_site, created_at)
+         VALUES (?, ?, 'warranty_registered', ?, '{}', 0, 1)`,
+      )
+        .bind(id, thing, person)
+        .run();
+    await mark("w1", thingId, techId);
+    await mark("w2", thingId, techId);
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO logs (id, thing_id, type, author_person_id, card, verified_on_site, created_at)
+       VALUES ('w4', ?, 'warranty_registered', ?, '{}', 0, 1)`,
+    )
+      .bind(thingId, techId)
+      .run();
+    const { results } = await env.DB.prepare("SELECT id FROM logs WHERE thing_id = ? AND type = 'warranty_registered'").bind(thingId).all();
+    expect(results).toEqual([{ id: "w1" }]);
+    await mark("w3", other.thingId, other.techId);
+  });
+});
+
+describe("indexes (Phase 3a)", () => {
+  it("indexes systems by home, homes by owner and sessions by person", async () => {
+    const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all<{ name: string }>();
+    expect(results.map((r) => r.name)).toEqual(expect.arrayContaining(["things_by_place", "places_by_owner", "sessions_by_person"]));
   });
 });
 

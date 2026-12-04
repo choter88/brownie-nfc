@@ -4,6 +4,7 @@
 - Status: Draft, awaiting founder review
 - Sources: [docs/brief.md](../../brief.md) and the design conversation of 2026-11-26
 - Changes: provider value changes 1 to 6, approved by the founder on 2026-11-26. See [the proposal](2026-11-26-stage-0-provider-value-changes.md)
+- Changes: on 2026-11-28 the founder approved a public card in place of the minimal card (section 7) and set tune-up reminders aside (section 8.7). See the [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md)
 - Product name: Brownie, chosen by the founder on 2026-11-27, with the domain brownietag.com. This document still writes `[app]` wherever the name appears.
 
 ## 1. Purpose
@@ -25,7 +26,7 @@ It is also the first test of the riskiest assumption in the business: that a tec
 2. **Visit log.** A tech taps a tag, dictates or types a note, optionally adds a photo, and confirms a log card.
 3. **Homeowner record.** A homeowner claims their home from the handoff QR or an emailed link, and sees every system and its history, when each is next due, its warranty registration, and quick checks for when something stops working.
 4. **Request service.** A homeowner presses "Request service" on a system and the provider that holds the button gets an email with what the tech needs to prepare.
-5. **Reminder.** The provider sees which systems are due in the next 60 days and sends a homeowner a tune-up reminder with one press. The homeowner can stop reminders with one click.
+5. **Due list.** The provider sees which systems are due in the next 60 days and which warranty registrations are due. Sending a tune-up reminder from this list was set aside on 2026-11-28 (section 8.7).
 
 ### 2.2 Out of scope for Stage 0
 
@@ -34,7 +35,7 @@ Each of these is planned for a later spec. None is built now.
 - A second provider logging on an existing tag, and anonymized history
 - Swapping the provider that holds the service button
 - Provider self-signup (the demo provider and tech are loaded by a script)
-- Automatic reminders on a schedule, reminder intervals set by the provider, rules and packs
+- Tune-up reminders, sent by hand or on a schedule (the by-hand design is kept in section 8.7), reminder intervals set by the provider, rules and packs
 - Registering warranties with manufacturers
 - Looking up the manual and maintenance schedule from a label photo
 - Homeowner questions answered by AI, and any multi-turn conversation
@@ -53,7 +54,7 @@ The brief describes six subsystems. This spec takes a thin slice of the first fo
 | 1 | Tag identity: link format, keys, verification, simulated tags | Yes, in full except real chips |
 | 2 | Record core: things, places, logs, people, grants | Yes, the parts the five scenes need |
 | 3 | Chat layer: message in, card out, confirm before save | One-shot only |
-| 4 | Provider and homeowner loop | Setup, logging, claim, request service, warranty registration, manual reminders |
+| 4 | Provider and homeowner loop | Setup, logging, claim, request service, warranty registration, the provider's due list, the public card |
 | 5 | Billing and retention add-on | No |
 | 6 | Resilience: offline, re-linking, transfer, export, notifications | No |
 
@@ -72,7 +73,7 @@ The brief asked for challenges to be stated before a decision is worked around. 
 | Version rules and kinds from day one | Kinds are versioned now. Rules and packs have no tables until a feature needs them | No Stage 0 scene uses rules or packs. Adding tables later is backward compatible |
 | A label photo fills in model, manual and maintenance schedule | It fills in kind, make, model and serial | Manual and schedule lookup is a separate problem and no scene needs it |
 | Every tag key is derived from one master key | Kept. The derivation is HMAC-SHA256, not NXP's AN10922 | AN10922 cannot be computed inside inexpensive managed key services. HMAC-SHA256 can. See section 5.5 |
-| The stranger card offers sign in, report a problem and a message relay | Sign in only | The other two are not needed for the demo |
+| A stranger sees a minimal card with sign in, report a problem and a message relay | A public card with sign in and a tap-to-call link to the provider (section 7). No report a problem and no relay. Changed on 2026-11-28 | A tag must be worth more than a paper sticker in a home nobody has claimed, and to people in the household other than the one who claimed. Report a problem and the relay are not needed for the demo |
 
 ## 4. Architecture
 
@@ -304,7 +305,7 @@ SQLite tables. Record IDs are random UUIDs. Times are whole milliseconds since 1
 | `people` | id, email (unique), name, phone, created_at | Anyone with an account |
 | `providers` | id, name, contact_email, phone, created_at | A service company |
 | `provider_members` | provider_id, person_id, role, created_at | role is `owner` or `tech` |
-| `places` | id, label, owner_person_id (nullable), created_by_provider_id, created_at, claimed_at, reminders_off_at (nullable) | A home. No owner until claimed |
+| `places` | id, label, owner_person_id (nullable), created_by_provider_id, created_at, claimed_at | A home. No owner until claimed. `reminders_off_at` arrives with reminders (section 8.7) |
 | `kinds` | id, slug, version, name, definition (JSON), created_at | Unique on slug and version |
 | `things` | id, place_id, kind_id, name, details (JSON), unit_photo_id, label_photo_id, service_provider_id, created_by_provider_id, created_at | One system |
 | `tags` | uid, key_version, source, status, last_counter, thing_id (nullable), created_at | source is `simulated`, `hand` or `factory`. status is `blank`, `active` or `retired`. last_counter starts at 0 |
@@ -321,13 +322,13 @@ SQLite tables. Record IDs are random UUIDs. Times are whole milliseconds since 1
 Details:
 
 - **Logs are append-only in the database.** Two triggers reject any `UPDATE` or `DELETE` on `logs`. No code path can change history. A correction is a new row with type `correction` and `corrects_log_id` set. Stage 0 has no correction screen; the column exists so the model is right from the start.
-- **Log types** in Stage 0: `setup`, `visit`, `service_request`, `warranty_registered`, `reminder_sent`.
+- **Log types** in Stage 0: `setup`, `visit`, `service_request`, `warranty_registered`. `reminder_sent` arrives with reminders (section 8.7).
 - **Log cards** by type:
   - `setup`: a marker that the tag was placed, and `new_install`, true or false
   - `visit`: summary, work done, parts, follow-up
   - `service_request`: the homeowner's message and the contact details they chose to share
   - `warranty_registered`: a marker. The author is whoever pressed "Mark registered"
-  - `reminder_sent`: the due date the reminder was for, and the SHA-256 hash of its stop token (section 8.7)
+  - `reminder_sent`, not in Stage 0 since 2026-11-28: the due date the reminder was for, and the SHA-256 hash of its stop token (section 8.7)
 - **Kinds** seeded at version 1: furnace, air conditioner, heat pump, water heater, boiler, other. A definition lists the fields shown for that kind. All six use the same four fields in version 1: manufacturer, model, serial, year made. A thing points at one specific kind row, so a later version 2 never changes existing things.
 - **Kinds version 2** is seeded beside version 1, and setup uses the newest version of each kind. It adds:
   - A "Filter size" field for furnace, air conditioner and heat pump.
@@ -347,14 +348,14 @@ One function, `accessFor(person, thing or blank tag, tap pass)`, is called by ev
 
 | Who | Sees | Can do |
 |---|---|---|
-| Not signed in, active tag, by tap or QR | Minimal card: unit photo, "Maintained with [app] by [provider]" | Sign in |
+| Not signed in, active tag, by tap or QR | The public card, described below the table | Sign in. Call the provider |
 | Not signed in, or signed in but not a provider's tech, blank tag | "This tag is not set up yet." | Sign in |
 | Signed-in tech, blank tag, valid tap pass for that tag | Setup screen | Set up the tag |
 | Signed-in tech, blank tag, no valid pass | A message that setup needs a tap | Nothing |
 | Tech whose provider has an active grant, valid tap pass | The system's record and that provider's own entries | Log a visit, marked verified on site. Mark the warranty registered |
 | Same tech, no valid pass (QR or stale link) | Same | Log a visit, marked not verified on site. Mark the warranty registered |
-| Tech from any other provider, or any other signed-in person | Minimal card | Nothing |
-| The person who owns the place | Everything, with real provider names | Request service. Turn reminders off or back on |
+| Tech from any other provider, or any other signed-in person | The public card | Call the provider |
+| The person who owns the place | Everything, with real provider names | Request service |
 
 Rules behind the table:
 
@@ -362,9 +363,18 @@ Rules behind the table:
 - A provider's first contact with a system needs a valid tap pass. In Stage 0 the only first contact is setup.
 - A provider sees its own entries in full, plus service requests sent to it. It does not see another provider's entries. No other provider exists in Stage 0, but this default is already the safe one for when they do.
 - The second-to-last row is deliberate. A second provider logging on an existing tag needs the anonymized view from the next spec. Until that exists, they see what a stranger sees.
-- Sending a reminder needs membership of the provider that holds the system's button, a claimed home, and reminders not turned off for that home.
-- Anyone holding a reminder's stop link may turn reminders off for that home without signing in. That is the only thing the link allows.
-- Next due, install and warranty lines, and quick checks are shown to the owner and to providers with a grant. They are not on the minimal card.
+- The rules for sending and stopping reminders were set aside with reminders on 2026-11-28 and are kept in section 8.7.
+- **The public card** replaced the minimal card on 2026-11-28. It is what anyone sees who is not the owner and not a member of a provider with a grant. It shows:
+  - the unit photo
+  - "Maintained with [app] by [provider]", and the provider's phone number as a tap-to-call link when the provider has one
+  - the kind, the manufacturer and the model, and the filter size for kinds that have it
+  - the month the next tune-up is due
+  - the kind's quick checks and safety line, under "Not working?"
+  - "Your home? Ask [provider] to send you an invite." Final wording to be confirmed by the founder
+  - Sign in
+- The public card never shows the serial number, the year made, any log entry or note, label or log photos, install and warranty lines, the home's label, or anyone's contact details other than the provider's phone.
+- Which details are public is a fixed list in the code: manufacturer, model and filter size. A field added to a kind later stays private until it is added to that list.
+- Install and warranty lines are shown to the owner and to providers with a grant only.
 - The unit photo is visible to anyone who has the system's link. That is intended: it lets anyone check that a sticker is on the equipment it claims. Label photos and log photos are visible only to the owner and to a provider with a grant.
 
 ## 8. Flows
@@ -418,7 +428,7 @@ The raw note is always stored with the entry.
 3. The server sets them as the owner of the place, records the time, and marks the invite used.
 4. Their home page shows one card per system: unit photo, kind, model, last visit, next tune-up due, provider, and "Request service".
 5. Opening a card shows the system's details and full history. For a new install it also shows "Installed by [provider] on [date]" and then either "Warranty registered on [date]" or "Warranty registration due by [date]", with the line "Most manufacturers need registration within 60 days for the full warranty." Under "Not working?" it lists the kind's quick checks, above "Request service".
-6. If reminders are off for the home, the home page says so and offers "Turn reminders back on".
+6. Set aside with reminders on 2026-11-28: if reminders are off for the home, the home page says so and offers "Turn reminders back on".
 
 Invite rules:
 
@@ -447,18 +457,27 @@ Who: a member of a provider with a grant on the system.
 
 Registrations that fall due in the next 60 days also appear in the provider's due list (section 8.7). The wording never says registration is required for every brand, because terms differ and some places, such as California and Quebec, do not allow registration requirements.
 
-### 8.7 Scene 5: reminder
+### 8.7 Scene 5: the due list
 
 Who: a member of the provider that holds the system's button.
 
 1. The provider page shows "Due in the next 60 days": systems whose next due date is within 60 days or already past, and warranty registrations due in that window.
+
+**Reminders, set aside on 2026-11-28.** Every due date in a 90 day pilot falls about a year out, so sending reminders is not built in Stage 0 or for the pilot (see the [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md)). Steps 2 to 6 and the rules under them are kept as the design for when reminders are built, before the first real due date.
+
 2. Each system there whose home is claimed, and whose home has reminders on, has a "Send reminder" button. It is shown only if no `reminder_sent` entry exists after the system's latest visit, or its setup if there is no visit.
 3. Pressing it sends one email to the owner: subject "Your furnace tune-up is due", a line saying it is due in [month year], a link to the system page with "Request service", and "Stop these reminders". The provider's contact email is the reply-to address.
 4. The server writes a `reminder_sent` entry with the due date and the hash of a new random 32-byte stop token.
 5. The stop link opens a page with one "Stop reminders" button and no sign-in. Opening the page changes nothing, because email security scanners open links on their own. Pressing the button sets `reminders_off_at` on the home.
 6. The owner can turn reminders back on from their home page.
 
-Sending is manual in Stage 0 so a demo does not wait for a due date and the provider sees exactly what goes out. Automatic sending belongs to a later spec.
+Rules for reminders, moved here from section 7:
+
+- Sending a reminder needs membership of the provider that holds the system's button, a claimed home, and reminders not turned off for that home.
+- Anyone holding a reminder's stop link may turn reminders off for that home without signing in. That is the only thing the link allows.
+- The owner may turn reminders off or back on.
+
+Sending is manual at first so the provider sees exactly what goes out. Automatic sending belongs to a later spec.
 
 ## 9. Pages and routes
 
@@ -474,12 +493,12 @@ Sending is manual in Stage 0 so a demo does not wait for a due date and the prov
 | `POST /s/:thingId/logs` | Tech with a grant | Confirm a visit log |
 | `POST /s/:thingId/request` | Owner | Request service |
 | `POST /s/:thingId/registered` | Member of a provider with a grant | Mark the warranty registered |
-| `POST /s/:thingId/remind` | Member of the provider that holds the button | Send a tune-up reminder |
-| `GET /reminders/stop/:token`, `POST /reminders/stop/:token` | Anyone with the link, no sign-in | Stop reminders for that home |
-| `POST /places/:id/reminders` | Owner | Turn reminders back on |
+| `POST /s/:thingId/remind` | Member of the provider that holds the button | Send a tune-up reminder. Set aside on 2026-11-28, not built |
+| `GET /reminders/stop/:token`, `POST /reminders/stop/:token` | Anyone with the link, no sign-in | Stop reminders for that home. Set aside on 2026-11-28, not built |
+| `POST /places/:id/reminders` | Owner | Turn reminders back on. Set aside on 2026-11-28, not built |
 | `GET /claim/:token`, `POST /claim/:token` | Anyone, then signed in | Claim a home |
 | `GET /home` | Signed in | The homeowner's homes and systems |
-| `GET /provider` | Provider member | The provider's homes, with the invite action |
+| `GET /provider` | Provider member | The provider's homes, with the invite action and the due list |
 | `POST /places/:id/invite` | Member of the creating provider | Make an invite: QR or email |
 | `GET /signin`, `POST /signin`, `POST /signin/code`, `POST /signout` | Anyone | Sign-in |
 | `GET /sim`, `POST /sim/tags`, `POST /sim/tags/:uid/tap` | Admin token, not production | Simulator |
@@ -539,8 +558,9 @@ A refusal from the API is treated like a timeout: the flow falls back to manual 
   | Photo upload | 20 per session |
   | AI calls | 10 per session |
 
-- **Exact limits in the database**, where approximate is not good enough: 5 attempts per sign-in code, 3 codes per email per 15 minutes, 3 service requests per system per day, one reminder per system per due cycle, and the daily AI cap.
+- **Exact limits in the database**, where approximate is not good enough: 5 attempts per sign-in code, 3 codes per email per 15 minutes, 3 service requests per system per day, and the daily AI cap. One reminder per system per due cycle arrives with reminders.
 - **Photos.** Only JPEG is accepted, at most 2 MB after shrinking, and the server checks the file's first bytes. Shrinking on the phone redraws the image, which removes embedded data including GPS location. Photos are served only through the server after an access check.
+- **The public card** shows nothing private (section 7). A tap and a QR scan show the same card, and a QR link never changes, so everything on the card must be safe to show to anyone who has ever photographed the label.
 - **Simulator.** Needs the admin token and does not exist in production.
 - **No passwords and no payments exist in Stage 0.** Nothing a tap leads to asks for either.
 - **Privacy.** No analytics or tracking scripts. Data leaves the app only to Anthropic (section 10.5) and to Resend, which sees the emails it sends.
@@ -573,10 +593,11 @@ Tests run with Vitest and Cloudflare's Vitest plugin, inside the same runtime as
 | Sign-in | Wrong code, expired code, too many attempts, reused code |
 | Invites | Used twice, expired, replaced by a newer invite |
 | Next due | Counted from setup, then from the latest visit. A kind without an interval and a version 1 system show none |
-| Reminders | Sent only for a claimed home with reminders on, only by the provider holding the button, once per cycle. A new visit starts a new cycle |
-| Stop link | Opening the page changes nothing. Pressing the button stops reminders without sign-in. An unknown token shows a neutral page. The owner can turn reminders back on |
+| Reminders (set aside on 2026-11-28, not built) | Sent only for a claimed home with reminders on, only by the provider holding the button, once per cycle. A new visit starts a new cycle |
+| Stop link (set aside on 2026-11-28, not built) | Opening the page changes nothing. Pressing the button stops reminders without sign-in. An unknown token shows a neutral page. The owner can turn reminders back on |
 | Warranty | Not a new install shows nothing. A new install shows the due date. Marking it shows the registered date. A second mark writes nothing |
 | Service request email | Carries age, last visit, next due and the system link |
+| Public card | Shows the provider's phone as a call link, the kind, manufacturer, model, filter size, next due month and quick checks. A provider without a phone shows no call link. Never shows the serial number, year made, a log entry, a note, a label or log photo, or the install and warranty lines |
 | Kinds version 2 | A system on version 1 keeps version 1 after version 2 is added |
 
 Not run on every change:

@@ -28,13 +28,23 @@ type SetupValues = {
   /** A recent home's id, or "new". */
   place: string;
   new_place_label: string;
+  new_install: boolean;
 };
 
-/** Every field any kind shows. In version 1 all kinds show the same four. */
+/** Every field any kind shows, in the order the kinds list them. */
 function allFields(kinds: Kind[]): KindField[] {
   const seen = new Map<string, KindField>();
   for (const kind of kinds) for (const field of kind.fields) if (!seen.has(field.key)) seen.set(field.key, field);
   return [...seen.values()];
+}
+
+/**
+ * For a field only some kinds have, the classes public/app.css uses to show it once one of those
+ * kinds is chosen. Undefined for a field every kind has.
+ */
+function onlyFor(field: KindField, kinds: Kind[]): string | undefined {
+  const owners = kinds.filter((kind) => kind.fields.some((f) => f.key === field.key));
+  return owners.length === kinds.length ? undefined : ["only", ...owners.map((kind) => `for-${kind.slug}`)].join(" ");
 }
 
 function placeName(place: RecentPlace, timeZone: string): string {
@@ -79,7 +89,7 @@ function SetupForm(props: {
             <select name="kind_id" required>
               <option value="">Choose one</option>
               {props.kinds.map((kind) => (
-                <option value={kind.id} selected={kind.id === values.kind_id}>
+                <option value={kind.id} class={`k-${kind.slug}`} selected={kind.id === values.kind_id}>
                   {kind.name}
                 </option>
               ))}
@@ -87,7 +97,7 @@ function SetupForm(props: {
           </label>
         </p>
         {allFields(props.kinds).map((field) => (
-          <p>
+          <p class={onlyFor(field, props.kinds)}>
             <label>
               {field.label}
               <input
@@ -118,6 +128,11 @@ function SetupForm(props: {
             <input name="new_place_label" value={values.new_place_label} maxlength={MAX_TEXT} />
           </label>
         </fieldset>
+        <label class="choice">
+          <input type="checkbox" name="new_install" value="1" checked={values.new_install} />
+          This is a new install
+        </label>
+        <p class="hint">Tick it if you installed this equipment on this visit.</p>
         <button type="submit">Confirm setup</button>
       </form>
       <script src="/photo.js" defer></script>
@@ -134,6 +149,7 @@ function readValues(body: Record<string, unknown>, fields: KindField[]): SetupVa
     label_photo_id: text("label_photo_id"),
     place: text("place") || "new",
     new_place_label: text("new_place_label"),
+    new_install: text("new_install") === "1",
   };
 }
 
@@ -179,6 +195,8 @@ export async function setUpTag(
     unitPhotoId: string;
     labelPhotoId: string | null;
     place: { id: string } | { label: string | null };
+    /** The equipment was installed on this visit (spec section 8.2, step 6). */
+    newInstall: boolean;
   },
 ): Promise<string | null> {
   const now = Date.now();
@@ -232,7 +250,7 @@ export async function setUpTag(
            verified_on_site, tap_started_at, created_at)
          SELECT ?, ?, 'setup', ?, ?, ?, '[]', 1, ?, ? WHERE ${tagIsLinked}`,
       )
-      .bind(crypto.randomUUID(), thingId, s.me.personId, s.providerId, JSON.stringify({ tag_uid: s.uid }), s.pass.created_at, now, s.uid, thingId),
+      .bind(crypto.randomUUID(), thingId, s.me.personId, s.providerId, JSON.stringify({ tag_uid: s.uid, new_install: s.newInstall }), s.pass.created_at, now, s.uid, thingId),
   );
 
   const results = await db.batch(statements);
@@ -257,7 +275,15 @@ setupRoutes.get("/setup/:uid", async (c) => {
   const { uid, me, access } = loaded;
   if (access.view !== "setup" || !me) return c.html(<NotSetUp uid={uid} access={access} me={me} />);
 
-  const empty: SetupValues = { kind_id: "", fields: {}, unit_photo_id: "", label_photo_id: "", place: "new", new_place_label: "" };
+  const empty: SetupValues = {
+    kind_id: "",
+    fields: {},
+    unit_photo_id: "",
+    label_photo_id: "",
+    place: "new",
+    new_place_label: "",
+    new_install: false,
+  };
   return c.html(
     <SetupForm
       uid={uid}
@@ -302,6 +328,7 @@ setupRoutes.post("/setup/:uid", async (c) => {
     unitPhotoId: values.unit_photo_id,
     labelPhotoId: values.label_photo_id || null,
     place: values.place === "new" ? { label: values.new_place_label || null } : { id: values.place },
+    newInstall: values.new_install,
   });
   if (thingId) return c.redirect(`/s/${thingId}`, 303);
 

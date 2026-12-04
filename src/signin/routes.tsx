@@ -42,7 +42,7 @@ function CodeForm(props: { next: string; email: string; message?: string }) {
     <Layout title="Enter your code">
       <h1>Enter your code</h1>
       {props.message ? <p class="warn">{props.message}</p> : null}
-      <p>A 6-digit code is on its way to {props.email}. It works for 10 minutes.</p>
+      <p>Check your email for the newest 6-digit code sent to {props.email}. Each code works for 10 minutes.</p>
       <form method="post" action="/signin/code">
         <input type="hidden" name="next" value={props.next} />
         <input type="hidden" name="email" value={props.email} />
@@ -130,11 +130,13 @@ signinRoutes.post("/signin", async (c) => {
 
   const made = await createLoginCode(c.env.DB, email);
   if (!made) {
+    // The code form, not the email form, so whoever holds the newest code can still use it. Otherwise
+    // a stranger could ask for three codes and keep the owner of the address out for 15 minutes.
     return c.html(
-      <EmailForm
+      <CodeForm
         next={next}
         email={email}
-        message="Three codes were sent to this address in the last 15 minutes. Use the newest one, or wait and ask again."
+        message="Three codes were sent to this address in the last 15 minutes. Enter the newest one, or wait and ask again."
       />,
       429,
     );

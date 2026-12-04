@@ -1,8 +1,8 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 
-/** The product name is not chosen yet (spec, header). Every page that names the app uses this. */
-export const APP_NAME = "Home systems demo";
+/** The product name, chosen by the founder on 2026-11-27. Every page that names the app uses this. */
+export const APP_NAME = "Brownie";
 
 /** The HTML shell every page uses. */
 export function Layout(props: { title: string; children?: Child }) {
