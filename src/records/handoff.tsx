@@ -74,6 +74,7 @@ function noSuchLink(c: Context<AppEnv>) {
   return c.html(
     <Stopped title="This link does not work.">
       <p>Ask your service provider to send you a new one.</p>
+      <p>If you sent this invite yourself, send a new one from your provider page.</p>
     </Stopped>,
     404,
   );
@@ -117,12 +118,13 @@ function HandoffPage(props: { invite: Invite; token: string; origin: string; uns
 }
 
 /** The invite behind a handoff address, for a member of the provider that looks after the home. Otherwise null. */
-async function loadHandoff(c: Context<AppEnv>): Promise<{ invite: Invite; token: string } | null> {
+async function loadHandoff(c: Context<AppEnv>): Promise<{ invite: Invite; token: string; me: SignedIn } | null> {
   const token = c.req.param("token")!;
   const invite = await findInvite(c.env.DB, token);
+  const me = await signedIn(c);
   // ponytail: an expired invite's handoff page reads as a dead link. A new invite replaces it.
-  if (!invite || !looksAfterHome(await signedIn(c), invite) || inviteProblem(invite) === "expired") return null;
-  return { invite, token };
+  if (!invite || !me || !looksAfterHome(me, invite) || inviteProblem(invite) === "expired") return null;
+  return { invite, token, me };
 }
 
 handoffRoutes.get("/handoff/:token", async (c) => {
@@ -134,7 +136,7 @@ handoffRoutes.get("/handoff/:token", async (c) => {
 handoffRoutes.post("/handoff/:token/email", async (c) => {
   const loaded = await loadHandoff(c);
   if (!loaded || inviteProblem(loaded.invite)) return noSuchLink(c);
-  const { invite, token } = loaded;
+  const { invite, token, me } = loaded;
 
   const typed = text((await c.req.parseBody()).email);
   const email = normalizeEmail(typed);
@@ -143,6 +145,11 @@ handoffRoutes.post("/handoff/:token/email", async (c) => {
       <HandoffPage invite={invite} token={token} origin={origin(c)} typed={typed} error="Enter a full email address, like name@example.com." />,
       400,
     );
+  }
+  // An invite that already went to one address is never sent on to a different one, because the
+  // first address would keep a working link. A new invite replaces it, which cancels the old link.
+  if (invite.sent_to_email && invite.sent_to_email !== email) {
+    return c.redirect(await startHandoff(c, invite.place_id, me.personId, email), 303);
   }
   // ponytail: no cap on invite emails. Only a provider's own members reach this. Add a cap per
   // home when providers can sign themselves up.

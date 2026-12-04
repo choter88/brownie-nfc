@@ -152,6 +152,52 @@ describe("the handoff after setup (spec section 8.2, step 8)", () => {
     expect(invites[0].sent_to_email).toBe("pat@example.com");
   });
 
+  it("gives a different address a new link, and the first address's link stops working", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { browser } = await techPhone();
+    const { location, thingId } = await setUp(browser, { owner_email: "pat@gmial.com" });
+    const placeId = await placeOf(thingId);
+    const oldToken = tokenIn(location);
+
+    const res = await browser.post(`${location}/email`, { email: "pat@gmail.com" });
+    expect(res.status).toBe(303);
+    const moved = res.headers.get("location")!;
+    expect(moved).toMatch(/^\/handoff\/[0-9A-F]{64}$/);
+    expect(moved).not.toBe(location);
+    const [email] = emailsTo(logSpy, "pat@gmail.com");
+    expect(email.text).toContain(`${BASE}/claim/${tokenIn(moved)}`);
+    expect(email.text).not.toContain(oldToken);
+    const invites = await invitesAt(placeId);
+    expect(invites).toHaveLength(1);
+    expect(invites[0].sent_to_email).toBe("pat@gmail.com");
+
+    // Whoever got the mistyped email cannot claim the home.
+    const old = await new Browser().get(`/claim/${oldToken}`);
+    expect(old.status).toBe(404);
+    expect(await old.text()).toContain("This link does not work.");
+    await (await signedInAs((await addPerson()).id)).post(`/claim/${oldToken}`, {});
+    expect((await ownerOf(placeId)).owner_person_id).toBeNull();
+
+    // The tech pressing Back lands on the old handoff page, which says what to do.
+    const back = await browser.get(location);
+    expect(back.status).toBe(404);
+    expect(await back.text()).toContain("If you sent this invite yourself, send a new one from your provider page.");
+  });
+
+  it("emails the same link again to the same address", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { browser } = await techPhone();
+    const { location, thingId } = await setUp(browser, { owner_email: "pat@example.com" });
+
+    const res = await browser.post(`${location}/email`, { email: "Pat@Example.com" });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(location);
+    expect(await invitesAt(await placeOf(thingId))).toHaveLength(1);
+    const emails = emailsTo(logSpy, "pat@example.com");
+    expect(emails).toHaveLength(2);
+    expect(emails[1].text).toContain(`${BASE}/claim/${tokenIn(location)}`);
+  });
+
   it("says so when the invite email cannot be sent, and still shows the code", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { browser, tech } = await techPhone();

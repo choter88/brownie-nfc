@@ -2,7 +2,7 @@
 // provider's homes with the invite action.
 
 import { Hono } from "hono";
-import { worksForProvider } from "../access";
+import { accessFor, worksForProvider } from "../access";
 import type { AppEnv } from "../env";
 import { formatDate, formatMonth, viewerTimeZone } from "../pages/format";
 import { Layout, Stopped } from "../pages/layout";
@@ -43,9 +43,10 @@ providerRoutes.get("/provider", async (c) => {
     );
   }
 
-  // Both lists are picked by this person's own provider, so nothing here belongs to anyone else.
+  // Both lists are picked by this person's own provider, so nothing here belongs to anyone else. The
+  // access rules still have the last word on each system, so one whose grant has ended is left out.
   const provider = await c.env.DB.prepare("SELECT name FROM providers WHERE id = ?").bind(me.providerId).first<{ name: string }>();
-  const things = await thingsServicedBy(c.env.DB, me.providerId!); // set: worksForProvider checked it above
+  const things = (await thingsServicedBy(c.env.DB, me.providerId!)).filter((thing) => accessFor(me, { thing }, null).view === "provider"); // providerId set: worksForProvider checked it above
   // ponytail: every home on one page. Add paging when a provider passes a few hundred homes.
   const { results: homes } = await c.env.DB.prepare(
     "SELECT id, label, owner_person_id, created_at FROM places WHERE created_by_provider_id = ? ORDER BY created_at DESC, rowid DESC",

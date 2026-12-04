@@ -110,6 +110,19 @@ describe("the provider's homes (spec section 9)", () => {
     expect(page).not.toContain(others.placeId);
   });
 
+  it("leaves out a system whose grant to this provider has ended, and keeps its other systems", async () => {
+    const shop = await office();
+    // Both due now, so a leak would show in the due list.
+    const ended = await shop.add({ createdAt: Date.now() - 330 * DAY });
+    const kept = await shop.add({ createdAt: Date.now() - 330 * DAY });
+    await env.DB.prepare("UPDATE grants SET revoked_at = ? WHERE thing_id = ?").bind(Date.now(), ended.thingId).run();
+
+    const page = await shop.page();
+    expect(dueList(page)).toContain(kept.thingId);
+    expect(page).toContain(`<a href="/s/${kept.thingId}">Furnace</a>`);
+    expect(page).not.toContain(ended.thingId);
+  });
+
   it("says so when the provider has no homes yet", async () => {
     const providerId = await addProvider();
     const member = await addPerson({ id: providerId, role: "owner" });

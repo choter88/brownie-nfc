@@ -3621,6 +3621,8 @@ Then ask for the final security review on Fable, covering the whole branch again
 
 A small fix that only hardens security is made without asking, written down under this step, and listed in the final report. Anything larger goes to the founder first.
 
+**Fixes made from the final review (2026-12-04).** The review on Fable found no critical fault and one important one, fixed before any deploy. Sending an invite again to a corrected address used to send the same link, so the mistyped address kept a link that could claim the home. A different address now gets a new invite, which cancels the earlier link. The dead-link page gained a sentence for the tech who sent the invite. The office page now asks the access module about each system, so a system whose grant has ended is not listed. These are hardening fixes, made without asking under the founder's standing rule, and listed in the final report.
+
 - [ ] **Step 2: Verify the sending domain with Resend (founder)**
 
 In Resend, open Domains and add `mail.trybrownie.com`. If Resend offers a "Sign in to Cloudflare" button, press it so Resend adds its own records. If it does not, copy each record Resend lists into the DNS page for trybrownie.com in Cloudflare, exactly as shown. The records sit under `mail.` only. The Google mail on trybrownie.com is not touched. Wait until Resend shows the domain as Verified.
