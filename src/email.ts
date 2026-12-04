@@ -11,6 +11,8 @@ export type Email = {
   html?: string;
   /** Where a reply goes. Without it a reply goes to the sending address, which nobody reads. */
   replyTo?: string;
+  /** Resend sends an email with the same key and the same contents only once in 24 hours. */
+  idempotencyKey?: string;
 };
 
 /** True when the email was handed over for delivery. Never throws. */
@@ -26,12 +28,17 @@ export async function sendEmail(env: Pick<Bindings, "ENV" | "EMAIL_FROM" | "RESE
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "content-type": "application/json",
+        ...(email.idempotencyKey ? { "Idempotency-Key": email.idempotencyKey } : {}),
+      },
       // A part that was not given is left out of the request.
       body: JSON.stringify({
         from: env.EMAIL_FROM,
         to: email.to,
-        subject: email.subject,
+        // A subject can hold words a person typed, such as a home's name. It stays on one line.
+        subject: email.subject.replace(/[\r\n]+/g, " "),
         text: email.text,
         html: email.html,
         reply_to: email.replyTo,

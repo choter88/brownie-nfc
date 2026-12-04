@@ -118,6 +118,13 @@ function Entry(props: { log: LogEntry; timeZone: string }) {
       {log.type === "setup" || log.type === "visit" ? (
         <p class={log.verified_on_site ? "ok" : "warn"}>{log.verified_on_site ? "Verified on site" : "Not verified on site"}</p>
       ) : null}
+      {log.type === "service_request" ? (
+        <>
+          <p>Sent to {log.card.to_provider_name}.</p>
+          {log.card.message ? <p>{log.card.message}</p> : null}
+          <p>From {[log.card.name, log.card.email, log.card.phone].filter(Boolean).join(", ")}</p>
+        </>
+      ) : null}
       {log.card.summary ? <p>{log.card.summary}</p> : null}
       {log.card.work_done?.length ? (
         <>
@@ -144,6 +151,17 @@ function Entry(props: { log: LogEntry; timeZone: string }) {
         <img class="preview" src={`/photo/${id}`} alt="Photo from this visit" />
       ))}
     </div>
+  );
+}
+
+/** "Service request sent to [provider] on [date]", until a visit follows it (spec section 8.5, step 4). */
+export function RequestSent(props: { thing: ThingRecord; timeZone: string }) {
+  const { thing } = props;
+  if (thing.last_request_at === null || (thing.last_visit_at !== null && thing.last_visit_at > thing.last_request_at)) return null;
+  return (
+    <p class="ok">
+      Service request sent to {thing.service_provider_name ?? "your provider"} on {formatDate(thing.last_request_at, props.timeZone, false)}.
+    </p>
   );
 }
 
@@ -249,10 +267,16 @@ function RecordPage(props: {
       ) : null}
 
       <NotWorking thing={thing} />
-      {access.view === "owner" ? (
-        <div class="actions">
-          <CallButton phone={thing.service_provider_phone} />
-        </div>
+      {access.canRequestService ? (
+        <>
+          <RequestSent thing={thing} timeZone={props.timeZone} />
+          <div class="actions">
+            <CallButton phone={thing.service_provider_phone} />
+            <a class="button" href={`/s/${thing.id}/request`}>
+              Request service
+            </a>
+          </div>
+        </>
       ) : null}
 
       <h2>History</h2>

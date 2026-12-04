@@ -39,6 +39,14 @@ describe("sendEmail (spec section 4.5)", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ html: "<p>Hello</p>", reply_to: "office@example.com" });
   });
 
+  it("passes on a key that stops a repeat from being sent twice, and keeps the subject on one line", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"id":"abc"}', { status: 200 }));
+    await sendEmail(demo, { ...email, subject: "Service request: Furnace,\r\n12 Oak Street", idempotencyKey: "request-1" });
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe("request-1");
+    expect(JSON.parse(init.body as string).subject).toBe("Service request: Furnace, 12 Oak Street");
+  });
+
   it("reports a refusal from Resend as not sent, without logging the email itself", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"message":"not allowed"}', { status: 403 }));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

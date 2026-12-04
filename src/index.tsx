@@ -7,6 +7,7 @@ import { APP_NAME, Layout } from "./pages/layout";
 import { handoffRoutes } from "./records/handoff";
 import { homeRoutes } from "./records/home";
 import { photoRoutes } from "./records/photos";
+import { requestRoutes } from "./records/request";
 import { setupRoutes } from "./records/setup";
 import { systemRoutes } from "./records/system";
 import { signInLink, signinRoutes } from "./signin/routes";
@@ -72,6 +73,7 @@ app.route("/", setupRoutes);
 app.route("/", systemRoutes);
 app.route("/", homeRoutes);
 app.route("/", handoffRoutes);
+app.route("/", requestRoutes);
 
 app.notFound((c) =>
   c.html(

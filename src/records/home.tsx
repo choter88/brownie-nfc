@@ -8,7 +8,7 @@ import { formatDate, viewerTimeZone } from "../pages/format";
 import { APP_NAME, Layout } from "../pages/layout";
 import { signInLink } from "../signin/routes";
 import { signedIn } from "../signin/session";
-import { DueLine } from "./system";
+import { DueLine, RequestSent } from "./system";
 import { thingsOwnedBy, type ThingRecord } from "./things";
 
 export const homeRoutes = new Hono<AppEnv>();
@@ -28,6 +28,12 @@ function SystemCard(props: { thing: ThingRecord; timeZone: string }) {
       <p>{thing.last_visit_at ? `Last visit: ${formatDate(thing.last_visit_at, timeZone, false)}` : "No visits yet."}</p>
       <DueLine thing={thing} timeZone={timeZone} />
       {thing.service_provider_name ? <p>Looked after by {thing.service_provider_name}.</p> : null}
+      <RequestSent thing={thing} timeZone={timeZone} />
+      <div class="actions">
+        <a class="button" href={`/s/${thing.id}/request`}>
+          Request service
+        </a>
+      </div>
     </div>
   );
 }
