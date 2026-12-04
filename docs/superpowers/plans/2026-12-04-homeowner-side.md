@@ -41,14 +41,14 @@
 
 ## Model per task
 
-The founder asked for the cheapest model that does each job well.
+The first draft of this table used the cheapest model that does each job well. On 2026-12-04 the founder raised every row one step, so the demo's work is done by a stronger model than strictly needed.
 
 | Work | Model |
 |---|---|
-| Tasks 2 to 6 (complete code given) | Haiku |
-| Tasks 1 and 7 (deploys and phone checks with the founder) | Sonnet, with the founder at each outward step |
-| Review after each task, and any fix a review asks for | Sonnet |
-| Final security review of the branch, before Task 7 deploys it | Opus |
+| Tasks 2 to 6 (complete code given) | Sonnet |
+| Tasks 1 and 7 (deploys and phone checks with the founder) | Opus, with the founder at each outward step |
+| Review after each task, and any fix a review asks for | Opus |
+| Final security review of the branch, before Task 7 deploys it | Fable |
 
 ## Decisions this plan makes
 
@@ -3598,7 +3598,7 @@ Run: `npm test && npm run typecheck`
 
 Expected: 28 test files and 306 tests passed, and the type check prints no errors.
 
-Then ask for the final security review on Opus, covering the whole branch against `main`. It should look hardest at:
+Then ask for the final security review on Fable, covering the whole branch against `main`. It should look hardest at:
 
 - Invites: the token is random and only its hash is stored, a link works once and for 14 days, a newer invite cancels the older one, opening a link changes nothing, two people claiming at once cannot both win, and a member of the provider that created a home cannot claim it.
 - The handoff page and `POST /places/:id/invite`: only members of the provider that created the home.
