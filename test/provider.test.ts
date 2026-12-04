@@ -95,7 +95,8 @@ describe("the provider's homes (spec section 9)", () => {
     const shop = await office();
     const unclaimed = await shop.add();
     const claimed = await shop.add({ ownerId: (await addPerson()).id });
-    const others = await addProviderWithThing();
+    // Due now, so a broken provider filter would put it in the due list.
+    const others = await addProviderWithThing({ kindId: FURNACE_V2, createdAt: Date.now() - 330 * DAY });
 
     const page = await shop.page();
     expect(page).toContain("<h1>Demo Heating &amp; Air</h1>");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessFor, canSeePhoto, looksAfterHome, type Access, type ThingFacts } from "../src/access";
+import { accessFor, canSeePhoto, looksAfterHome, worksForProvider, type Access, type ThingFacts } from "../src/access";
 import type { TapPass } from "../src/tags/pass";
 
 // Plain data only. Each test in the first block is one row of the table in spec section 7.
@@ -21,6 +21,14 @@ describe("looksAfterHome (spec section 6, an unclaimed place)", () => {
     expect(looksAfterHome(otherTech, home)).toBe(false);
     expect(looksAfterHome(homeowner, home)).toBe(false);
     expect(looksAfterHome(null, home)).toBe(false);
+  });
+});
+
+describe("worksForProvider", () => {
+  it("is true for a provider's member, and false for anyone else", () => {
+    expect(worksForProvider(tech)).toBe(true);
+    expect(worksForProvider(homeowner)).toBe(false);
+    expect(worksForProvider(null)).toBe(false);
   });
 });
 

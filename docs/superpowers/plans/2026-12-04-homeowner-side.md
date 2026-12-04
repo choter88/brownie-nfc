@@ -3097,6 +3097,8 @@ git commit -m "Add Request service: the form, the email to the provider, and the
 
 ### Task 6: The office page, and the scenes end to end
 
+**Changed during execution (2026-12-04).** The task review found that the office page and the front page each decided for themselves who is a provider's member, which goes against the rule that one place decides access. Both now ask `worksForProvider` in `src/access.ts`. The review also found that the test for "nothing from another provider" could not catch a leak in the due list, because the other provider's system was never due. It is due now. The code blocks below show the code as first written.
+
 A provider's member gets one page: what is due in the next 60 days, and the provider's homes with a button to invite a homeowner (Stage 0 spec sections 8.7 and 9). Then one test walks scenes 3, 4 and 5 through the real routes.
 
 **Files:**

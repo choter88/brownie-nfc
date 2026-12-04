@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
+import { worksForProvider } from "./access";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
 import { handoffRoutes } from "./records/handoff";
@@ -53,7 +54,7 @@ app.use(async (c, next) => {
 app.get("/", async (c) => {
   // A signed-in person goes to their own page: the office page for a provider's member, their systems for anyone else.
   const me = await signedIn(c);
-  if (me) return c.redirect(me.providerId ? "/provider" : "/home", 302);
+  if (me) return c.redirect(worksForProvider(me) ? "/provider" : "/home", 302);
   return c.html(
     <Layout title={APP_NAME}>
       <h1>{APP_NAME}</h1>

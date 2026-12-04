@@ -98,3 +98,8 @@ export function canSeePhoto(viewer: Viewer, photo: PhotoUse): boolean {
 export function looksAfterHome(viewer: Viewer, home: { created_by_provider_id: string }): boolean {
   return !!viewer?.providerId && viewer.providerId === home.created_by_provider_id;
 }
+
+/** True for a member of a provider. The office page and the front page both ask this, so membership is decided in one place. */
+export function worksForProvider(viewer: Viewer): boolean {
+  return !!viewer?.providerId;
+}
