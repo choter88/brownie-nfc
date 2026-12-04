@@ -1115,6 +1115,8 @@ git commit -m "Add the homeowner's page, and lead the owner's system page with t
 
 ### Task 4: The invite, the handoff page and claiming a home
 
+**Changed during execution (2026-12-04).** The task review found that the "cannot be sent" tests here and in Task 5 trusted the test environment to hold no email key. A folder with a real key in `.dev.vars` could then have sent a real email from a test. Both tests now pass `RESEND_API_KEY: undefined` themselves. This is a small hardening fix, made without asking under the founder's standing rule, and listed in the final report.
+
 After setting up a tag at a new home, the tech lands on the handoff page: a one-time code for the homeowner to scan, emailed too when the tech typed their address (Stage 0 spec sections 8.2 step 8 and 8.4, demo spec section 5). The homeowner opens the link, presses "This is my home", signs in, and owns the home.
 
 **Files:**
@@ -1324,7 +1326,7 @@ describe("the handoff after setup (spec section 8.2, step 8)", () => {
     const { location, thingId } = await setUp(browser);
 
     // The demo sends real email, and here it has no key to send with.
-    const demo = new Browser({ ...env, ENV: "demo" }, "https://localhost");
+    const demo = new Browser({ ...env, ENV: "demo", RESEND_API_KEY: undefined }, "https://localhost");
     demo.cookies.set("sid", await createSession(env.DB, tech.id));
     const res = await demo.post(`${location}/email`, { email: "pat@example.com" });
     expect(res.headers.get("location")).toBe(`${location}?unsent=1`);
@@ -2529,7 +2531,7 @@ describe("sending a request (spec section 8.5)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const home = await ownedFurnace();
     // The demo sends real email, and here it has no key to send with.
-    const demo = new Browser({ ...env, ENV: "demo" }, "https://localhost");
+    const demo = new Browser({ ...env, ENV: "demo", RESEND_API_KEY: undefined }, "https://localhost");
     demo.cookies.set("sid", await createSession(env.DB, home.owner.id));
     const fields = await form(demo, home.thingId, { message: "Still no heat." });
 

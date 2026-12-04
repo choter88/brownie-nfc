@@ -158,7 +158,7 @@ describe("the handoff after setup (spec section 8.2, step 8)", () => {
     const { location, thingId } = await setUp(browser);
 
     // The demo sends real email, and here it has no key to send with.
-    const demo = new Browser({ ...env, ENV: "demo" }, "https://localhost");
+    const demo = new Browser({ ...env, ENV: "demo", RESEND_API_KEY: undefined }, "https://localhost");
     demo.cookies.set("sid", await createSession(env.DB, tech.id));
     const res = await demo.post(`${location}/email`, { email: "pat@example.com" });
     expect(res.headers.get("location")).toBe(`${location}?unsent=1`);
