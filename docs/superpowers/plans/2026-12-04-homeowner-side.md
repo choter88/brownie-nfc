@@ -22,6 +22,7 @@
 | The meeting | **1 to 2 weeks out.** |
 | NFC hardware | **None in hand.** Plain on-metal NFC stickers are ordered by the founder. They are plan 2's work |
 | The label reader | **Built, last.** Plan 2 |
+| This plan | **Approved on 2026-12-04,** after every model in the table below was raised one step. Run with subagents |
 | The domain | **trybrownie.com**, already on Cloudflare with Google mail. The demo moves to `demo.trybrownie.com` and email comes from `mail.trybrownie.com`. The Stage 0 spec and the Phase 3a plan say brownietag.com. That name was not bought, and the permanent tag address must be decided again before the first real chip |
 
 ## Global Constraints
