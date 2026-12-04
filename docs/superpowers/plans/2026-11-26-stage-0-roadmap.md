@@ -61,6 +61,12 @@ Done on 2026-11-26 and merged into `main`. The demo runs at https://tap-demo.pet
 
 Done on 2026-11-27. On the deployed demo a signed-in tech set up a tag with a photo and logged visits verified on site, from an iPhone. Results are in [docs/measurements.md](../../measurements.md). The plan records each change made during execution under its task.
 
+## Phase 3a status
+
+Deployed on 2026-11-28 and merged into `main` on 2026-12-04. That day the founder checked a new install on the iPhone: filter size, next due, the warranty deadline with "Mark registered", and quick checks. Timing and processor measurements are taken with the homeowner side, in [its plan](2026-12-04-homeowner-side.md), Task 7.
+
+The meeting with Air Concepts changed the order after Phase 3a. See the [Air Concepts demo spec](../specs/2026-12-04-air-concepts-demo-design.md): the homeowner side first, then look and feel, demo data, demo stickers, weak signal and the label reader.
+
 ## Notes carried into Phase 2, settled
 
 - ~~One tap pass per browser.~~ Kept on purpose. Tapping, logging, then tapping the next system is never affected. A visit logged on an older tap shows "Not verified on site" and one more tap fixes it.
