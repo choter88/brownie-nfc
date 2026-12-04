@@ -68,3 +68,19 @@ export function codeSentTo(logSpy: MockInstance, to: string): string {
   }
   throw new Error(`no email was printed for ${to}`);
 }
+
+export type PrintedEmail = { to: string; subject: string; text: string; html?: string; replyTo?: string };
+
+/** Every email printed for this address, newest first. Needs a spy on console.log. */
+export function emailsTo(logSpy: MockInstance, to: string): PrintedEmail[] {
+  const found: PrintedEmail[] = [];
+  for (const [line] of [...logSpy.mock.calls].reverse()) {
+    try {
+      const email = JSON.parse(String(line));
+      if (email.event === "email" && email.to === to) found.push(email);
+    } catch {
+      // Not an email line.
+    }
+  }
+  return found;
+}

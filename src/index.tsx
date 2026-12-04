@@ -4,6 +4,7 @@ import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
+import { handoffRoutes } from "./records/handoff";
 import { homeRoutes } from "./records/home";
 import { photoRoutes } from "./records/photos";
 import { setupRoutes } from "./records/setup";
@@ -70,6 +71,7 @@ app.route("/", photoRoutes);
 app.route("/", setupRoutes);
 app.route("/", systemRoutes);
 app.route("/", homeRoutes);
+app.route("/", handoffRoutes);
 
 app.notFound((c) =>
   c.html(

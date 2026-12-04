@@ -19,3 +19,16 @@ export function Layout(props: { title: string; children?: Child }) {
   </body>
 </html>`;
 }
+
+/** A short page for a link or an action that cannot go ahead, with a way on. */
+export function Stopped(props: { title: string; children?: Child }) {
+  return (
+    <Layout title={props.title}>
+      <h1>{props.title}</h1>
+      {props.children}
+      <p>
+        <a href="/">Go to the home page</a>
+      </p>
+    </Layout>
+  );
+}

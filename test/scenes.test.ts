@@ -53,8 +53,10 @@ describe("Phase 2 end to end", () => {
       place: "new",
       new_place_label: "40 Elm Road",
     });
-    const systemPage = setUp.headers.get("location")!;
-    expect(systemPage).toMatch(/^\/s\/[0-9a-f-]{36}$/);
+    // A new home lands on the handoff page. Its Skip button leads to the system.
+    const handoff = setUp.headers.get("location")!;
+    expect(handoff).toMatch(/^\/handoff\/[0-9A-F]{64}$/);
+    const systemPage = (await (await phone.get(handoff)).text()).match(/href="(\/s\/[0-9a-f-]{36})">Skip</)![1];
 
     // A later visit: tap again, type a note, confirm the card.
     expect((await phone.get(await tapLink())).headers.get("location")).toBe(systemPage);

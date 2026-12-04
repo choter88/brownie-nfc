@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessFor, canSeePhoto, type Access, type ThingFacts } from "../src/access";
+import { accessFor, canSeePhoto, looksAfterHome, type Access, type ThingFacts } from "../src/access";
 import type { TapPass } from "../src/tags/pass";
 
 // Plain data only. Each test in the first block is one row of the table in spec section 7.
@@ -13,6 +13,16 @@ const thing: ThingFacts = { owner_person_id: "owner-1", grant_provider_ids: ["pr
 
 const none = { providerId: null, canLog: false, verifiedOnSite: false, canRequestService: false };
 const minimal: Access = { view: "minimal", ...none };
+
+describe("looksAfterHome (spec section 6, an unclaimed place)", () => {
+  it("is true only for a member of the provider that created the home", () => {
+    const home = { created_by_provider_id: "provider-a" };
+    expect(looksAfterHome(tech, home)).toBe(true);
+    expect(looksAfterHome(otherTech, home)).toBe(false);
+    expect(looksAfterHome(homeowner, home)).toBe(false);
+    expect(looksAfterHome(null, home)).toBe(false);
+  });
+});
 
 describe("accessFor: one test per row of spec section 7", () => {
   it("row 1: not signed in, active tag, by tap or QR: minimal card", () => {

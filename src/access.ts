@@ -90,3 +90,11 @@ export function canSeePhoto(viewer: Viewer, photo: PhotoUse): boolean {
       );
   }
 }
+
+/**
+ * A home is looked after by the provider that created it (spec section 6). Its members may invite
+ * the homeowner. They may not claim the home themselves.
+ */
+export function looksAfterHome(viewer: Viewer, home: { created_by_provider_id: string }): boolean {
+  return !!viewer?.providerId && viewer.providerId === home.created_by_provider_id;
+}

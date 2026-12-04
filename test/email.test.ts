@@ -32,6 +32,13 @@ describe("sendEmail (spec section 4.5)", () => {
     });
   });
 
+  it("sends the HTML version and the reply-to address when they are given", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"id":"abc"}', { status: 200 }));
+    await sendEmail(demo, { ...email, html: "<p>Hello</p>", replyTo: "office@example.com" });
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ html: "<p>Hello</p>", reply_to: "office@example.com" });
+  });
+
   it("reports a refusal from Resend as not sent, without logging the email itself", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"message":"not allowed"}', { status: 403 }));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

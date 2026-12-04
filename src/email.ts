@@ -3,7 +3,15 @@
 
 import type { Bindings } from "./env";
 
-export type Email = { to: string; subject: string; text: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  /** An HTML version, for an email that shows a provider's logo. The text is always sent as well. */
+  html?: string;
+  /** Where a reply goes. Without it a reply goes to the sending address, which nobody reads. */
+  replyTo?: string;
+};
 
 /** True when the email was handed over for delivery. Never throws. */
 export async function sendEmail(env: Pick<Bindings, "ENV" | "EMAIL_FROM" | "RESEND_API_KEY">, email: Email): Promise<boolean> {
@@ -19,7 +27,15 @@ export async function sendEmail(env: Pick<Bindings, "ENV" | "EMAIL_FROM" | "RESE
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: email.to, subject: email.subject, text: email.text }),
+      // A part that was not given is left out of the request.
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: email.to,
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        reply_to: email.replyTo,
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     if (res.ok) return true;
