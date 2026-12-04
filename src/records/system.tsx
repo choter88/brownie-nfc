@@ -291,6 +291,11 @@ function RecordPage(props: {
           <p class="hint">Maintained with {APP_NAME}</p>
         </>
       ) : null}
+      {access.view === "provider" ? (
+        <p>
+          <a href="/provider">Homes and what is due</a>
+        </p>
+      ) : null}
       {access.canLog ? <script src="/photo.js" defer></script> : null}
     </Layout>
   );

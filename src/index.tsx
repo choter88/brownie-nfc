@@ -7,6 +7,7 @@ import { APP_NAME, Layout } from "./pages/layout";
 import { handoffRoutes } from "./records/handoff";
 import { homeRoutes } from "./records/home";
 import { photoRoutes } from "./records/photos";
+import { providerRoutes } from "./records/provider";
 import { requestRoutes } from "./records/request";
 import { setupRoutes } from "./records/setup";
 import { systemRoutes } from "./records/system";
@@ -50,8 +51,9 @@ app.use(async (c, next) => {
 });
 
 app.get("/", async (c) => {
-  // A signed-in person goes to their own page.
-  if (await signedIn(c)) return c.redirect("/home", 302);
+  // A signed-in person goes to their own page: the office page for a provider's member, their systems for anyone else.
+  const me = await signedIn(c);
+  if (me) return c.redirect(me.providerId ? "/provider" : "/home", 302);
   return c.html(
     <Layout title={APP_NAME}>
       <h1>{APP_NAME}</h1>
@@ -74,6 +76,7 @@ app.route("/", systemRoutes);
 app.route("/", homeRoutes);
 app.route("/", handoffRoutes);
 app.route("/", requestRoutes);
+app.route("/", providerRoutes);
 
 app.notFound((c) =>
   c.html(

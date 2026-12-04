@@ -186,3 +186,14 @@ export async function recentPlaces(db: D1Database, personId: string): Promise<Re
     .all<RecentPlace>();
   return results;
 }
+
+/** Every system whose service button this provider holds, newest first (spec section 8.7). */
+export async function thingsServicedBy(db: D1Database, providerId: string): Promise<ThingRecord[]> {
+  // ponytail: reads all of them in one query. Right for hundreds of systems. Past a few thousand,
+  // move the due dates into the query and read only what is due.
+  const { results } = await db
+    .prepare(`${SELECT_THINGS} WHERE t.service_provider_id = ? ORDER BY t.created_at DESC, t.rowid DESC`)
+    .bind(providerId)
+    .all<ThingRow>();
+  return results.map(toThing);
+}
