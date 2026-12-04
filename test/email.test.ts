@@ -56,6 +56,24 @@ describe("sendEmail (spec section 4.5)", () => {
     expect(logged).not.toContain("123456");
   });
 
+  it("asks again while Resend is still sending a first request with the same key", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response('{"name":"concurrent_idempotent_requests"}', { status: 409 }))
+      .mockResolvedValueOnce(new Response('{"id":"abc"}', { status: 200 }));
+    expect(await sendEmail(demo, { ...email, idempotencyKey: "request-1" })).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const keys = fetchSpy.mock.calls.map(([, init]) => ((init as RequestInit).headers as Record<string, string>)["Idempotency-Key"]);
+    expect(keys).toEqual(["request-1", "request-1"]);
+  });
+
+  it("does not ask again when the same key came with different contents", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"name":"invalid_idempotent_request"}', { status: 409 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendEmail(demo, { ...email, idempotencyKey: "request-1" })).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("reports a network failure as not sent", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
     vi.spyOn(console, "error").mockImplementation(() => {});

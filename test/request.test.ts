@@ -162,6 +162,24 @@ describe("sending a request (spec section 8.5)", () => {
     expect(emailsTo(logSpy, home.office)).toHaveLength(1);
   });
 
+  it("refuses a request number that already belongs to another entry, and sends nothing", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const home = await ownedFurnace();
+    const other = await ownedFurnace();
+    expect((await other.browser.post(`/s/${other.thingId}/request`, await form(other.browser, other.thingId))).status).toBe(303);
+    const [otherRequest] = await requests(other.thingId);
+    // This system's own visit is an entry too, of another kind.
+    const visit = (await env.DB.prepare("SELECT id FROM logs WHERE thing_id = ? AND type = 'visit'").bind(home.thingId).first<{ id: string }>())!;
+
+    for (const id of [otherRequest.id as string, visit.id]) {
+      const res = await home.browser.post(`/s/${home.thingId}/request`, await form(home.browser, home.thingId, { request_id: id }));
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain("That form was not complete. Send it again.");
+    }
+    expect(emailsTo(logSpy, home.office)).toHaveLength(0);
+    expect(await requests(home.thingId)).toHaveLength(0);
+  });
+
   it("accepts at most 3 requests for a system in a day (spec section 11)", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const home = await ownedFurnace();

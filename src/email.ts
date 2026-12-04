@@ -26,28 +26,40 @@ export async function sendEmail(env: Pick<Bindings, "ENV" | "EMAIL_FROM" | "RESE
     return false;
   }
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "content-type": "application/json",
-        ...(email.idempotencyKey ? { "Idempotency-Key": email.idempotencyKey } : {}),
-      },
-      // A part that was not given is left out of the request.
-      body: JSON.stringify({
-        from: env.EMAIL_FROM,
-        to: email.to,
-        // A subject can hold words a person typed, such as a home's name. It stays on one line.
-        subject: email.subject.replace(/[\r\n]+/g, " "),
-        text: email.text,
-        html: email.html,
-        reply_to: email.replyTo,
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (res.ok) return true;
-    // Resend's reply says why, for example a sender address it does not accept. It never holds our text.
-    console.error(JSON.stringify({ event: "email_failed", status: res.status, reply: (await res.text()).slice(0, 300) }));
+    // A second press of Send can reach Resend while the first is still there. Resend answers the
+    // second with 409 "concurrent_idempotent_requests" until the first finishes, and says to ask
+    // again: the same key then returns the first one's answer, and nothing is sent twice.
+    // ponytail: three short waits cover two presses of one button. A queue is the step after that.
+    for (let attempt = 1; ; attempt++) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${env.RESEND_API_KEY}`,
+          "content-type": "application/json",
+          ...(email.idempotencyKey ? { "Idempotency-Key": email.idempotencyKey } : {}),
+        },
+        // A part that was not given is left out of the request.
+        body: JSON.stringify({
+          from: env.EMAIL_FROM,
+          to: email.to,
+          // A subject can hold words a person typed, such as a home's name. It stays on one line.
+          subject: email.subject.replace(/[\r\n]+/g, " "),
+          text: email.text,
+          html: email.html,
+          reply_to: email.replyTo,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) return true;
+      const reply = (await res.text()).slice(0, 300);
+      if (res.status === 409 && reply.includes("concurrent_idempotent_requests") && attempt <= 3) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      // Resend's reply says why, for example a sender address it does not accept. It never holds our text.
+      console.error(JSON.stringify({ event: "email_failed", status: res.status, reply }));
+      return false;
+    }
   } catch (error) {
     console.error(JSON.stringify({ event: "email_failed", message: String(error) }));
   }

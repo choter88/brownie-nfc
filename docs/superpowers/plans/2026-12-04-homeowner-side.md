@@ -2329,6 +2329,8 @@ git commit -m "Add the invite, the handoff page after setup, and claiming a home
 
 ### Task 5: Request service
 
+**Changed during execution (2026-12-04).** The task review found two faults in the code below, and both were fixed in a follow-up commit. First, the "already sent" check looked for the request's number only on this system, while the entry's number must be unique across all entries, so a reused number could send an email that was never recorded and did not count toward the limit. The check now looks across all entries and refuses a number that belongs to anything else. Second, two presses in the same instant could tell the owner the request failed when it had been sent, because Resend answers the second press with "try again later" while the first is still being sent. `sendEmail` now waits and asks again, up to three times, and then reports the first press's result. The code blocks below show the code as first written.
+
 The owner presses "Request service" on a system, adds an optional message and phone number, and the provider that holds the system's service button gets an email it can reply to (Stage 0 spec section 8.5). The request joins the system's history.
 
 **Files:**

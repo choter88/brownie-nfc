@@ -154,8 +154,15 @@ requestRoutes.post("/s/:thingId/request", async (c) => {
   if (phone && !PHONE.test(phone)) return again("The phone number should be digits, like 714 555 0100.", 400);
 
   // The request's id becomes the entry's id, so a second press of Send finds the first entry.
-  const sentAlready = await c.env.DB.prepare("SELECT 1 FROM logs WHERE id = ? AND thing_id = ?").bind(requestId, thing.id).first();
-  if (sentAlready) return c.redirect(`/s/${thing.id}`, 303);
+  // An id that already belongs to any other entry is refused. It would send an email that is
+  // never recorded, and would not count toward the daily limit.
+  const existing = await c.env.DB.prepare("SELECT thing_id, type FROM logs WHERE id = ?")
+    .bind(requestId)
+    .first<{ thing_id: string; type: string }>();
+  if (existing) {
+    if (existing.thing_id === thing.id && existing.type === "service_request") return c.redirect(`/s/${thing.id}`, 303);
+    return again("That form was not complete. Send it again.", 400, crypto.randomUUID());
+  }
 
   // Spec section 11: at most 3 requests per system per day, counted in the database.
   // ponytail: counted before the email goes, so two different requests sent in the same instant
@@ -181,7 +188,7 @@ requestRoutes.post("/s/:thingId/request", async (c) => {
 
   // The email goes first. If it fails, nothing is recorded, so the history never shows a request
   // the provider did not get. Two presses in the same instant carry the same key, so the email
-  // service sends one.
+  // service sends one, and sendEmail waits for the first press's answer before giving its own.
   const email = await requestEmail(c, { ...loaded, message, phone });
   if (!(await sendEmail(c.env, { ...email, idempotencyKey: `request-${requestId}` }))) {
     return again(`The request could not be sent. Try again in a moment, or call ${thing.service_provider_name}.`, 502, crypto.randomUUID());
