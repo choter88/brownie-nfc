@@ -103,8 +103,8 @@ demoRoutes.post("/sim/devices", async (c) => {
   const token = randomToken();
   const now = Date.now();
   await c.env.DB.batch([
-    // Old codes can never work again, so each new one clears them out.
-    c.env.DB.prepare("DELETE FROM login_codes WHERE email = ? AND expires_at <= ?").bind(DEVICE_CODE, now),
+    // One code at a time: making a new one cancels any earlier one, used or not.
+    c.env.DB.prepare("DELETE FROM login_codes WHERE email = ?").bind(DEVICE_CODE),
     c.env.DB.prepare("INSERT INTO login_codes (id, email, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").bind(
       crypto.randomUUID(),
       DEVICE_CODE,

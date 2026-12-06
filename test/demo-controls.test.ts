@@ -177,6 +177,25 @@ describe("unlocking another device with a one-time code (demo spec section 18)",
     expect(phone.cookies.has("admin")).toBe(false);
   });
 
+  it("stops an earlier code working once a new one is made, and leaves sign-in codes alone", async () => {
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO login_codes (id, email, code_hash, created_at, expires_at) VALUES (?, 'someone@example.com', 'abc', ?, ?)")
+      .bind(crypto.randomUUID(), now, now + 600_000)
+      .run();
+    const first = await newCodePath();
+    const second = await newCodePath();
+
+    const phone = new Browser();
+    expect((await phone.get(first)).status).toBe(410);
+    expect((await phone.post(first, {})).status).toBe(410);
+    expect(phone.cookies.has("admin")).toBe(false);
+    expect((await phone.post(second, {})).status).toBe(303);
+    expect(phone.cookies.has("admin")).toBe(true);
+
+    const signInCodes = await env.DB.prepare("SELECT count(*) AS n FROM login_codes WHERE email = 'someone@example.com'").first<{ n: number }>();
+    expect(signInCodes!.n).toBe(1);
+  });
+
   it("refuses a made-up code", async () => {
     const phone = new Browser();
     expect((await phone.post(`/sim/join/${"0".repeat(64)}`, {})).status).toBe(410);
