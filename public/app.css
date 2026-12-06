@@ -39,3 +39,5 @@ form:has(option.k-other:checked) .for-other { display: block; }
 .actions { display: grid; gap: 0.6rem; margin: 1rem 0; }
 .actions:empty { display: none; }
 .actions .button, .actions button { box-sizing: border-box; width: 100%; min-height: 48px; text-align: center; font-weight: 600; }
+.who { max-width: 34rem; margin: 0 auto; padding: 0 1.25rem 1.25rem; font-size: 0.85rem; opacity: 0.7; }
+.who:empty { display: none; }

@@ -21,4 +21,8 @@ export function isTestEnv(env: Pick<Bindings, "ENV">): boolean {
   return env.ENV === "local" || env.ENV === "demo";
 }
 
-export type AppEnv = { Bindings: Bindings };
+export type AppEnv = {
+  Bindings: Bindings;
+  /** who is the small print for a signed-in page. signedIn() sets it, and index.tsx writes it into the page. */
+  Variables: { who?: string };
+};

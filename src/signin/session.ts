@@ -51,6 +51,12 @@ export async function startSession(c: Context<AppEnv>, personId: string): Promis
   setAppCookie(c, COOKIE, await createSession(c.env.DB, personId), SESSION_DAYS * 86_400);
 }
 
+/** The small print on every signed-in page (demo spec section 18), so one glance says whose device this is. */
+export function roleLine(role: string | null, providerName: string | null): string {
+  if (!role) return "Homeowner";
+  return `${role === "tech" ? "Tech" : "Office"}, ${providerName}`;
+}
+
 /** The signed-in person for this request, or null. Renews the 90 days at most once a day, so most requests write nothing. */
 export async function signedIn(c: Context<AppEnv>): Promise<SignedIn | null> {
   const token = getCookie(c, COOKIE);
@@ -59,14 +65,16 @@ export async function signedIn(c: Context<AppEnv>): Promise<SignedIn | null> {
   const now = Date.now();
 
   const row = await c.env.DB.prepare(
-    `SELECT p.id AS personId, p.email, p.name, m.provider_id AS providerId, s.last_seen_at
+    `SELECT p.id AS personId, p.email, p.name, m.provider_id AS providerId, s.last_seen_at,
+            m.role, pr.name AS providerName
      FROM sessions s
      JOIN people p ON p.id = s.person_id
      LEFT JOIN provider_members m ON m.person_id = p.id
+     LEFT JOIN providers pr ON pr.id = m.provider_id
      WHERE s.token_hash = ? AND s.expires_at > ?`,
   )
     .bind(hash, now)
-    .first<SignedIn & { last_seen_at: number }>();
+    .first<SignedIn & { last_seen_at: number; role: string | null; providerName: string | null }>();
   if (!row) return null;
 
   if (now - row.last_seen_at > DAY) {
@@ -75,7 +83,8 @@ export async function signedIn(c: Context<AppEnv>): Promise<SignedIn | null> {
       .run();
     setAppCookie(c, COOKIE, token, SESSION_DAYS * 86_400);
   }
-  const { last_seen_at: _, ...person } = row;
+  const { last_seen_at: _, role, providerName, ...person } = row;
+  c.set("who", roleLine(role, providerName));
   return person;
 }
 
