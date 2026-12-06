@@ -51,6 +51,16 @@ export async function startSession(c: Context<AppEnv>, personId: string): Promis
   setAppCookie(c, COOKIE, await createSession(c.env.DB, personId), SESSION_DAYS * 86_400);
 }
 
+/**
+ * Signs this browser in and leaves the person's other sessions alone. Only demo sign-in uses it
+ * (demo spec section 18), so switching the phone's role never signs the laptop out.
+ */
+export async function addSession(c: Context<AppEnv>, personId: string): Promise<void> {
+  const previous = getCookie(c, COOKIE);
+  if (previous) await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256Hex(previous)).run();
+  setAppCookie(c, COOKIE, await createSession(c.env.DB, personId), SESSION_DAYS * 86_400);
+}
+
 /** The small print on every signed-in page (demo spec section 18), so one glance says whose device this is. */
 export function roleLine(role: string | null, providerName: string | null): string {
   if (!role) return "Homeowner";

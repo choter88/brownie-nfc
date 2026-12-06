@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { worksForProvider } from "./access";
+import { demoRoutes } from "./demo/controls";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
 import { handoffRoutes } from "./records/handoff";
@@ -80,6 +81,7 @@ app.get("/", async (c) => {
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
+app.route("/", demoRoutes);
 app.route("/", signinRoutes);
 app.route("/", photoRoutes);
 app.route("/", setupRoutes);

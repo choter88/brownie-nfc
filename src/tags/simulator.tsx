@@ -46,14 +46,14 @@ async function adminCookieValue(env: Bindings): Promise<string | null> {
   return env.ADMIN_TOKEN ? sha256Hex(`sim:${env.ADMIN_TOKEN}`) : null;
 }
 
-async function isUnlocked(c: Context<AppEnv>): Promise<boolean> {
+export async function isUnlocked(c: Context<AppEnv>): Promise<boolean> {
   const expected = await adminCookieValue(c.env);
   const got = getCookie(c, ADMIN_COOKIE);
   if (!expected || !got) return false;
   return timingSafeEqual(encoder.encode(got), encoder.encode(expected));
 }
 
-function UnlockPage(props: { wrong?: boolean }) {
+export function UnlockPage(props: { wrong?: boolean }) {
   return (
     <Layout title="Tag simulator">
       <h1>Tag simulator</h1>
@@ -71,14 +71,22 @@ function UnlockPage(props: { wrong?: boolean }) {
   );
 }
 
-function forbidden(c: Context<AppEnv>) {
+export function forbidden(c: Context<AppEnv>) {
   return c.html(<UnlockPage />, 403);
+}
+
+// Seven days, so a device unlocked the night before a demo is still unlocked at the meeting.
+const UNLOCK_SECONDS = 7 * 24 * 60 * 60;
+
+/** Marks this browser as unlocked. The caller has already checked the admin token or a one-time device code. */
+async function unlockThisBrowser(c: Context<AppEnv>): Promise<void> {
+  setAppCookie(c, ADMIN_COOKIE, (await adminCookieValue(c.env))!, UNLOCK_SECONDS, "/sim");
 }
 
 export const simRoutes = new Hono<AppEnv>();
 
 // The simulator exists only in local and demo.
-const onlyInTestEnv = async (c: Context<AppEnv>, next: () => Promise<void>) => {
+export const onlyInTestEnv = async (c: Context<AppEnv>, next: () => Promise<void>) => {
   if (!isTestEnv(c.env)) return c.notFound();
   await next();
 };
@@ -95,7 +103,7 @@ simRoutes.post("/sim/unlock", async (c) => {
     timingSafeEqual(encoder.encode(await sha256Hex(token)), encoder.encode(await sha256Hex(c.env.ADMIN_TOKEN)));
   if (!right) return c.html(<UnlockPage wrong />, 403);
 
-  setAppCookie(c, ADMIN_COOKIE, (await adminCookieValue(c.env))!, 12 * 60 * 60, "/sim");
+  await unlockThisBrowser(c);
   return c.redirect("/sim", 303);
 });
 
@@ -109,6 +117,11 @@ simRoutes.get("/sim", async (c) => {
   return c.html(
     <Layout title="Tag simulator">
       <h1>Tag simulator</h1>
+      <p>
+        <a class="button" href="/sim/roles">
+          Demo controls
+        </a>
+      </p>
       <p>Each row is a simulated chip. "Tap" makes the next signed link, as a real chip would.</p>
       <form method="post" action="/sim/tags">
         <button type="submit">New blank tag</button>
