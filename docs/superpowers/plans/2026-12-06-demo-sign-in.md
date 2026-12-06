@@ -13,7 +13,7 @@
 | | Status |
 |---|---|
 | Spec section 18 | Approved by the founder on 2026-12-05 |
-| This plan | Waiting for the founder's approval |
+| This plan | Approved by the founder on 2026-12-06 |
 
 ## For the founder: what this plan does
 
