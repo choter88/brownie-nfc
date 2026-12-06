@@ -58,3 +58,4 @@ Photos are kept in a local copy of the photo storage, next to the local database
 - Sign-in codes, invites and service requests are emailed through Resend from `hello@mail.trybrownie.com`, so they reach any address.
 - A provider's logo is a file in `public/brand/`, named in the provider's `logo` column.
 - Photos are stored in the R2 bucket `tap-demo-photos`.
+- Demo controls: add `/sim/roles` to the address. One press signs this device in as the Tech, the Homeowner or the Office, and no other device is signed out. "Show a code for a phone" unlocks a second device by QR code. Like the simulator, this exists only on this computer and on the demo. Replacing the admin token locks Demo controls on every device, but a device that is already signed in as a demo person stays signed in until that person's sessions are deleted from the demo database.

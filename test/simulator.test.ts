@@ -81,6 +81,11 @@ describe("the /sim pages", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
+  it("keeps a browser unlocked for seven days", async () => {
+    const res = await app.request(`${BASE}/sim/unlock`, form({ token: "test-admin-token" }), env);
+    expect(res.headers.get("set-cookie")).toMatch(/admin=[0-9A-Fa-f]{64}; Max-Age=604800; Path=\/sim; HttpOnly; SameSite=Lax/);
+  });
+
   it("refuses to create a tag or tap without unlocking", async () => {
     expect((await app.request(`${BASE}/sim/tags`, form({}), env)).status).toBe(403);
     const uid = await createSimTag(env);

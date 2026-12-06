@@ -295,7 +295,7 @@ Optional: the owner taps the sticker with their own phone. With no account they 
 - **Seven days unlocked is a deliberate loosening,** on the demo site only.
 - **No database change.** No tag link, key or saved record is affected.
 
-**The night-before checklist gains, in this order:** replace the admin token, unlock the laptop, scan the phone, then press each role once and read the role line. Replacing the token locks every device again, so it comes first.
+**The night-before checklist gains, in this order:** replace the admin token, sign the three demo people out everywhere, unlock the laptop, scan the phone, then press each role once and read the role line. Replacing the token locks Demo controls on every device again and kills any code not yet used, so it comes first. It does not sign anyone out: a device already signed in as a demo person stays signed in, like any signed-in device. The sign-out step right after it closes that gap. (Corrected on 2026-12-06 after the security review. This line used to say that replacing the token alone locks every device.)
 
 **Where this changes the spec above:**
 

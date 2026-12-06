@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { worksForProvider } from "./access";
+import { demoRoutes } from "./demo/controls";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
 import { handoffRoutes } from "./records/handoff";
@@ -51,6 +52,16 @@ app.use(async (c, next) => {
   c.header("X-Robots-Tag", "noindex");
 });
 
+// A page that looked up who is signed in says so in small print (demo spec section 18), such as
+// "Tech, Air Concepts". signedIn() leaves the words in the request's "who" variable.
+app.use(async (c, next) => {
+  await next();
+  const who = c.get("who");
+  if (!who || !c.res.headers.get("content-type")?.includes("text/html")) return;
+  // setInnerContent treats its argument as text, so a shop's name cannot add markup to the page.
+  c.res = new HTMLRewriter().on("footer.who", { element: (footer) => void footer.setInnerContent(who) }).transform(c.res);
+});
+
 app.get("/", async (c) => {
   // A signed-in person goes to their own page: the office page for a provider's member, their systems for anyone else.
   const me = await signedIn(c);
@@ -70,6 +81,7 @@ app.get("/", async (c) => {
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
+app.route("/", demoRoutes);
 app.route("/", signinRoutes);
 app.route("/", photoRoutes);
 app.route("/", setupRoutes);

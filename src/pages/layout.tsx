@@ -16,6 +16,7 @@ export function Layout(props: { title: string; children?: Child }) {
   </head>
   <body>
     <main>${props.children}</main>
+    <footer class="who"></footer>
   </body>
 </html>`;
 }
