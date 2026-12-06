@@ -2,12 +2,18 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
+import { worksForProvider } from "./access";
 import type { AppEnv } from "./env";
 import { APP_NAME, Layout } from "./pages/layout";
+import { handoffRoutes } from "./records/handoff";
+import { homeRoutes } from "./records/home";
 import { photoRoutes } from "./records/photos";
+import { providerRoutes } from "./records/provider";
+import { requestRoutes } from "./records/request";
 import { setupRoutes } from "./records/setup";
 import { systemRoutes } from "./records/system";
-import { signinRoutes } from "./signin/routes";
+import { signInLink, signinRoutes } from "./signin/routes";
+import { signedIn } from "./signin/session";
 import { tagRoutes } from "./tags/routes";
 import { simRoutes } from "./tags/simulator";
 
@@ -41,16 +47,26 @@ app.use(csrf());
 app.use(async (c, next) => {
   await next();
   c.header("Cache-Control", "no-store");
+  // Nothing here belongs in a search engine: pages are personal, and the demo shows sample data.
+  c.header("X-Robots-Tag", "noindex");
 });
 
-app.get("/", (c) =>
-  c.html(
+app.get("/", async (c) => {
+  // A signed-in person goes to their own page: the office page for a provider's member, their systems for anyone else.
+  const me = await signedIn(c);
+  if (me) return c.redirect(worksForProvider(me) ? "/provider" : "/home", 302);
+  return c.html(
     <Layout title={APP_NAME}>
       <h1>{APP_NAME}</h1>
       <p>Tap a tag or scan its code to open a system.</p>
+      <p>
+        <a class="button" href={signInLink("/")}>
+          Sign in
+        </a>
+      </p>
     </Layout>,
-  ),
-);
+  );
+});
 
 app.route("/", tagRoutes);
 app.route("/", simRoutes);
@@ -58,6 +74,10 @@ app.route("/", signinRoutes);
 app.route("/", photoRoutes);
 app.route("/", setupRoutes);
 app.route("/", systemRoutes);
+app.route("/", homeRoutes);
+app.route("/", handoffRoutes);
+app.route("/", requestRoutes);
+app.route("/", providerRoutes);
 
 app.notFound((c) =>
   c.html(

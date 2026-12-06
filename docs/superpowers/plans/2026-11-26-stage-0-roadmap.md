@@ -67,6 +67,53 @@ Deployed on 2026-11-28 and merged into `main` on 2026-12-04. That day the founde
 
 The meeting with Air Concepts changed the order after Phase 3a. See the [Air Concepts demo spec](../specs/2026-12-04-air-concepts-demo-design.md): the homeowner side first, then look and feel, demo data, demo stickers, weak signal and the label reader.
 
+## Phase 3b status
+
+Done on 2026-12-06, as plan 1 of the Air Concepts demo. The merge into `main` follows this note, with the founder's yes. The demo runs at https://demo.trybrownie.com and sends email from mail.trybrownie.com. On it a tech handed a new install to a homeowner by email, the homeowner claimed the home and asked for service, the request reached the office, and a stranger saw only the public card. Results are in [docs/measurements.md](../../measurements.md).
+
+Not done in the phone check, and where it goes: the timed visit, dictation, the phone's offer to fill in the emailed code, and processor time on the signed-in pages are taken at the rehearsal in plan 2. The Android check is part of plan 2.
+
+Moved on, not done here: stopping a stranger from blocking someone's sign-in goes to pilot readiness. The demo data script, the phone checklist, look and feel, demo stickers, weak signal and the label reader are plan 2 of the demo.
+
+Built between plan 1 and plan 2, in [its own short plan](2026-12-06-demo-sign-in.md): demo sign-in. One press makes a device the Tech, the Homeowner or the Office, a phone is unlocked by a one-time code, and every signed-in page says who is signed in. It exists only on this computer and on the demo.
+
+## Notes carried into the demo's plan 2
+
+From plan 1's reviews and the founder's phone check (2026-12-04 to 2026-12-06).
+
+Before the meeting:
+
+- **Double presses.** A second press of Confirm on setup skips the handoff page. Two presses at once of a corrected invite can leave the tech on a handoff address that no longer works. Disable the button once pressed.
+- **Sign out takes two presses** on the claim page and on `/home`. The blank-tag page already does it in one.
+- **Public card wording for an owner who is signed out.** It tells them to ask for an invite. "Your home? Sign in." would reveal that the home is claimed. The founder decides the wording.
+- **Office page:** show when an invite is already out, and label the button as a new invite. A member who also owns a home does not see that home's systems there.
+- **Setup page:** hide the homeowner's email box unless "A new home" is chosen. Today an address typed for an existing home is dropped without a word.
+- **Service request email:** collapse spaces in the name, tighten the phone pattern, and quote or move the message so typed line breaks cannot pass as lines of the email. After a failed send, check whether the entry was recorded anyway.
+- **Pages with nothing to show:** `/home` shows a provider header when no system has a provider; "Request service" shows on a system with no provider and leads to a refusal; the "too many requests" page says "call them" when the provider has no phone; an owner with no stored name gets awkward wording.
+- **Tests still missing:** "Brownie" appears once on the public card; two homes' headings on `/home`; systems with different providers; a system with no provider.
+- **Demo data must write a grant row for each system,** or the office page lists nothing. The provider is still named "Demo Heating & Air" until the demo data loads.
+- **The reset command** must delete `invites` before `places` and `people`, and must keep the three demo people and their sessions (see the demo sign-in plan).
+- **One address.** Do every setup from `demo.trybrownie.com`, so emailed links, sticker links and sign-ins all carry that name. A device signed in at the workers.dev address is a stranger at the other.
+- **A larger logo.** The one in use is 191 by 61 pixels.
+- **Sender name on emails.** "Brownie" today. Decide whether the shop's name serves the homeowner better.
+- **The night-before checklist** starts with: replace the admin token, sign the three demo people out, unlock the laptop, scan the phone, press each role and read the small print.
+- **At the rehearsal, with a recording running:** the timed visit, dictation, the phone's offer to fill in the emailed code, and processor time on every signed-in page.
+
+For pilot readiness, not the demo:
+
+- The limit of three service requests a day is not exact: ten at the same instant all passed. Reserve a slot before sending.
+- Cap invite emails per home per day, and sign-in codes per address per day.
+- `normalizeEmail` lets through `<`, `>`, `,`, `;` and `"`.
+- Claim links appear in the request log. A wrong claim cannot be undone in the app.
+- Record the address an invite is going to before sending it. Today a send that reports failure but was delivered keeps the same link on the corrected send.
+- Phone numbers with an extension make a wrong call link.
+- The page heading uses the system's stored name. Switch to the kind's name when renaming arrives.
+- The office page picks systems by one column and homes by another. They differ if the service button ever moves to another provider.
+- Due months are worked out in UTC and shown in the viewer's time zone.
+- Emailed links and the logo's address follow the name the request came in on. Fix it to one name when the permanent domain is chosen.
+- The "do not index" header is not on static files such as logos.
+- The founder owns trybrownie.com, not the brownietag.com in the specs. The permanent tag address is decided again before any real chip is written.
+
 ## Notes carried into Phase 2, settled
 
 - ~~One tap pass per browser.~~ Kept on purpose. Tapping, logging, then tapping the next system is never affected. A visit logged on an older tap shows "Not verified on site" and one more tap fixes it.

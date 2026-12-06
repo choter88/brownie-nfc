@@ -20,7 +20,7 @@ export type Target = { blankTag: string } | { thing: ThingFacts };
 
 export type Access = {
   /**
-   * minimal:          the stranger card: unit photo and "Maintained with [app] by [provider]"
+   * minimal:          the public card (spec section 7). The name is from before 2026-11-28
    * not_set_up:       "This tag is not set up yet."
    * setup_needs_tap:  a tech at a blank tag without a valid tap pass
    * setup:            the setup screen
@@ -89,4 +89,17 @@ export function canSeePhoto(viewer: Viewer, photo: PhotoUse): boolean {
         (photo.access.view === "provider" && photo.access.providerId === photo.logProviderId)
       );
   }
+}
+
+/**
+ * A home is looked after by the provider that created it (spec section 6). Its members may invite
+ * the homeowner. They may not claim the home themselves.
+ */
+export function looksAfterHome(viewer: Viewer, home: { created_by_provider_id: string }): boolean {
+  return !!viewer?.providerId && viewer.providerId === home.created_by_provider_id;
+}
+
+/** True for a member of a provider. The office page and the front page both ask this, so membership is decided in one place. */
+export function worksForProvider(viewer: Viewer): boolean {
+  return !!viewer?.providerId;
 }

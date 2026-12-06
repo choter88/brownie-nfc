@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import { accessFor, type Access } from "../access";
 import type { AppEnv } from "../env";
 import { formatDate, formatMonth, viewerTimeZone } from "../pages/format";
+import { CallButton, ProviderHeader } from "../pages/brand";
 import { APP_NAME, Layout } from "../pages/layout";
 import { PhotoInput } from "../pages/photo-input";
 import { signInLink } from "../signin/routes";
@@ -43,14 +44,48 @@ function VerifiedLine(props: { access: Access }) {
   );
 }
 
-function MinimalCard(props: { thing: ThingRecord; me: SignedIn | null }) {
+/** The details anyone may see (spec section 7). A field added to a kind later stays private until it is added here. */
+const PUBLIC_FIELDS = ["manufacturer", "model", "filter_size"];
+
+/** When the next tune-up is due, or that it is overdue. Nothing for a kind without an interval. */
+export function DueLine(props: { thing: ThingRecord; timeZone: string }) {
+  const due = nextDueAt(props.thing);
+  if (due === null) return null;
+  return due < Date.now() ? (
+    <p class="warn">Tune-up was due in {formatMonth(due, props.timeZone)}.</p>
+  ) : (
+    <p>Next tune-up due: {formatMonth(due, props.timeZone)}</p>
+  );
+}
+
+/** What anyone sees who is not the owner and not a member of a provider with a grant (spec section 7). */
+function PublicCard(props: { thing: ThingRecord; me: SignedIn | null; timeZone: string }) {
   const { thing } = props;
+  const provider = thing.service_provider_name ?? "its service provider";
+  const fields = thing.fields.filter((field) => PUBLIC_FIELDS.includes(field.key) && thing.details[field.key]);
   return (
     <Layout title={thing.name}>
+      <ProviderHeader name={thing.service_provider_name} logo={thing.service_provider_logo} />
+      <h1>{thing.name}</h1>
       <img class="unit" src={`/photo/${thing.unit_photo_id}`} alt={`The ${thing.kind_name.toLowerCase()}`} />
-      <p>
-        Maintained with {APP_NAME} by {thing.service_provider_name ?? "its service provider"}.
-      </p>
+      <div class="actions">
+        <CallButton phone={thing.service_provider_phone} />
+      </div>
+      {fields.length ? (
+        <table>
+          <tbody>
+            {fields.map((field) => (
+              <tr>
+                <th>{field.label}</th>
+                <td>{thing.details[field.key]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      <DueLine thing={thing} timeZone={props.timeZone} />
+      <NotWorking thing={thing} />
+      <p>Your home? Ask {provider} to send you an invite.</p>
       {props.me ? null : (
         <p>
           <a class="button" href={signInLink(`/s/${thing.id}`)}>
@@ -58,6 +93,9 @@ function MinimalCard(props: { thing: ThingRecord; me: SignedIn | null }) {
           </a>
         </p>
       )}
+      <p class="hint">
+        Maintained with {APP_NAME} by {provider}.
+      </p>
     </Layout>
   );
 }
@@ -79,6 +117,13 @@ function Entry(props: { log: LogEntry; timeZone: string }) {
       </p>
       {log.type === "setup" || log.type === "visit" ? (
         <p class={log.verified_on_site ? "ok" : "warn"}>{log.verified_on_site ? "Verified on site" : "Not verified on site"}</p>
+      ) : null}
+      {log.type === "service_request" ? (
+        <>
+          <p>Sent to {log.card.to_provider_name}.</p>
+          {log.card.message ? <p>{log.card.message}</p> : null}
+          <p>From {[log.card.name, log.card.email, log.card.phone].filter(Boolean).join(", ")}</p>
+        </>
       ) : null}
       {log.card.summary ? <p>{log.card.summary}</p> : null}
       {log.card.work_done?.length ? (
@@ -109,18 +154,24 @@ function Entry(props: { log: LogEntry; timeZone: string }) {
   );
 }
 
+/** "Service request sent to [provider] on [date]", until a visit follows it (spec section 8.5, step 4). */
+export function RequestSent(props: { thing: ThingRecord; timeZone: string }) {
+  const { thing } = props;
+  if (thing.last_request_at === null || (thing.last_visit_at !== null && thing.last_visit_at > thing.last_request_at)) return null;
+  return (
+    <p class="ok">
+      Service request sent to {thing.service_provider_name ?? "your provider"} on {formatDate(thing.last_request_at, props.timeZone, false)}.
+    </p>
+  );
+}
+
 /** Next due, and for a new install the install and warranty lines (spec sections 8.4 and 8.6). */
 function ServiceLines(props: { thing: ThingRecord; access: Access; timeZone: string }) {
   const { thing, access, timeZone } = props;
-  const due = nextDueAt(thing);
   const warrantyDue = warrantyDueAt(thing);
   return (
     <>
-      {due === null ? null : due < Date.now() ? (
-        <p class="warn">Tune-up was due in {formatMonth(due, timeZone)}.</p>
-      ) : (
-        <p>Next tune-up due: {formatMonth(due, timeZone)}</p>
-      )}
+      <DueLine thing={thing} timeZone={timeZone} />
       {thing.new_install ? (
         <p>
           Installed by {thing.installed_by ?? "its provider"} on {formatDate(thing.created_at, timeZone, false)}.
@@ -181,6 +232,7 @@ function RecordPage(props: {
   const { thing, access } = props;
   return (
     <Layout title={thing.name}>
+      {access.view === "owner" ? <ProviderHeader name={thing.service_provider_name} logo={thing.service_provider_logo} /> : null}
       <h1>{thing.name}</h1>
       <p>{thing.place_label || "Home without a label"}</p>
       <img class="unit" src={`/photo/${thing.unit_photo_id}`} alt={`The ${thing.kind_name.toLowerCase()}`} />
@@ -215,11 +267,35 @@ function RecordPage(props: {
       ) : null}
 
       <NotWorking thing={thing} />
+      {access.canRequestService ? (
+        <>
+          <RequestSent thing={thing} timeZone={props.timeZone} />
+          <div class="actions">
+            <CallButton phone={thing.service_provider_phone} />
+            <a class="button" href={`/s/${thing.id}/request`}>
+              Request service
+            </a>
+          </div>
+        </>
+      ) : null}
 
       <h2>History</h2>
       {props.logs.map((log) => (
         <Entry log={log} timeZone={props.timeZone} />
       ))}
+      {access.view === "owner" ? (
+        <>
+          <p>
+            <a href="/home">All your systems</a>
+          </p>
+          <p class="hint">Maintained with {APP_NAME}</p>
+        </>
+      ) : null}
+      {access.view === "provider" ? (
+        <p>
+          <a href="/provider">Homes and what is due</a>
+        </p>
+      ) : null}
       {access.canLog ? <script src="/photo.js" defer></script> : null}
     </Layout>
   );
@@ -314,7 +390,7 @@ systemRoutes.get("/s/:thingId", async (c) => {
   const loaded = await load(c);
   if (!loaded) return notFound(c);
   const { thing, me, access } = loaded;
-  if (access.view === "minimal") return c.html(<MinimalCard thing={thing} me={me} />);
+  if (access.view === "minimal") return c.html(<PublicCard thing={thing} me={me} timeZone={viewerTimeZone(c)} />);
   return c.html(
     <RecordPage thing={thing} access={access} logs={await logsFor(c.env.DB, thing.id, access)} timeZone={viewerTimeZone(c)} />,
   );

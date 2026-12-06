@@ -1,10 +1,11 @@
-// Spec section 13: scenes 1 and 2 end to end through the real routes, with the simulator playing
-// the tag and the sign-in code read from the printed email.
+// Spec section 13: the scenes end to end through the real routes, with the simulator playing the
+// tag, and sign-in codes, invites and service requests read from the printed emails.
 
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASE, Browser, codeSentTo } from "./browser";
-import { addPerson, addProvider } from "./seed";
+import { simulateTap } from "../src/tags/simulator";
+import { BASE, Browser, codeSentTo, emailsTo, signedInAs } from "./browser";
+import { FURNACE_V2, addBlankTag, addPerson, addProvider } from "./seed";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -53,8 +54,10 @@ describe("Phase 2 end to end", () => {
       place: "new",
       new_place_label: "40 Elm Road",
     });
-    const systemPage = setUp.headers.get("location")!;
-    expect(systemPage).toMatch(/^\/s\/[0-9a-f-]{36}$/);
+    // A new home lands on the handoff page. Its Skip button leads to the system.
+    const handoff = setUp.headers.get("location")!;
+    expect(handoff).toMatch(/^\/handoff\/[0-9A-F]{64}$/);
+    const systemPage = (await (await phone.get(handoff)).text()).match(/href="(\/s\/[0-9a-f-]{36})">Skip</)![1];
 
     // A later visit: tap again, type a note, confirm the card.
     expect((await phone.get(await tapLink())).headers.get("location")).toBe(systemPage);
@@ -84,5 +87,90 @@ describe("Phase 2 end to end", () => {
       .bind(draftId)
       .first<{ ms: number }>();
     expect(log!.ms).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the homeowner side end to end (scenes 3 to 5)", () => {
+  it("a tech hands a new install over by email, the homeowner claims it and asks for service, and the office sees it all", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const providerId = await addProvider("Demo Heating & Air");
+    const tech = await addPerson({ id: providerId, role: "tech" }, "Demo tech");
+    const officeMember = await addPerson({ id: providerId, role: "owner" }, "Demo office");
+    const officeEmail = (await env.DB.prepare("SELECT contact_email FROM providers WHERE id = ?").bind(providerId).first<{ contact_email: string }>())!
+      .contact_email;
+    const pat = "pat@example.com";
+
+    // Scene 1, shortened: the tech sets up a new install and types the homeowner's email.
+    const techPhone = await signedInAs(tech.id);
+    const uid = await addBlankTag();
+    await techPhone.get((await simulateTap(env, BASE, uid))!);
+    const photo = await techPhone.send("/photos", {
+      method: "POST",
+      body: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]),
+      headers: { "content-type": "image/jpeg", origin: BASE },
+    });
+    const setUp = await techPhone.post(`/setup/${uid}`, {
+      kind_id: FURNACE_V2,
+      field_manufacturer: "Lennox",
+      field_model: "EL296V",
+      unit_photo_id: (await photo.json<{ id: string }>()).id,
+      label_photo_id: "",
+      place: "new",
+      new_place_label: "40 Elm Road",
+      owner_email: pat,
+      new_install: "1",
+    });
+    expect(await (await techPhone.get(setUp.headers.get("location")!)).text()).toContain(`Invite emailed to ${pat}.`);
+
+    // Scene 3: the homeowner opens the emailed link on their own phone, and signs in for the first time.
+    const claimLink = emailsTo(logSpy, pat)[0].text.match(/http:\/\/localhost(\/claim\/[0-9A-F]{64})/)![1];
+    const homePhone = new Browser();
+    expect(await (await homePhone.get(claimLink)).text()).toContain("Demo Heating &amp; Air put a smart tag on your furnace.");
+    expect((await homePhone.post(claimLink, {})).headers.get("location")).toBe(`/signin?next=${encodeURIComponent(claimLink)}`);
+    await homePhone.post("/signin", { email: pat, next: claimLink });
+    const coded = await homePhone.post("/signin/code", { email: pat, code: codeSentTo(logSpy, pat), next: claimLink });
+    expect(coded.headers.get("location")).toBe(`/signin/name?next=${encodeURIComponent(claimLink)}`);
+    expect((await homePhone.post("/signin/name", { name: "Pat Lee", next: claimLink })).headers.get("location")).toBe(claimLink);
+    expect((await homePhone.post(claimLink, {})).headers.get("location")).toBe("/home");
+
+    const home = await (await homePhone.get("/home")).text();
+    expect(home).toContain("40 Elm Road");
+    expect(home).toContain("Lennox EL296V");
+    const systemPage = home.match(/href="(\/s\/[0-9a-f-]{36})"/)![1];
+    const system = await (await homePhone.get(systemPage)).text();
+    expect(system).toContain("Installed by Demo Heating &amp; Air on");
+    expect(system).toContain("Warranty registration due by");
+    expect(system).toContain("Tag placed</strong>");
+
+    // A tap by the owner lands on the system and its history, not on a list of homes.
+    expect((await homePhone.get((await simulateTap(env, BASE, uid))!)).headers.get("location")).toBe(systemPage);
+
+    // Scene 4: the homeowner asks for service, and the office gets an email it can reply to.
+    const form = await (await homePhone.get(`${systemPage}/request`)).text();
+    const requestId = form.match(/name="request_id" value="([^"]+)"/)![1];
+    await homePhone.post(`${systemPage}/request`, { request_id: requestId, message: "The furnace is short cycling.", phone: "" });
+    const request = emailsTo(logSpy, officeEmail)[0];
+    expect(request.subject).toBe("Service request: Furnace, 40 Elm Road");
+    expect(request.text).toContain("The furnace is short cycling.");
+    expect(request.replyTo).toBe(pat);
+    expect(await (await homePhone.get("/home")).text()).toContain("Service request sent to Demo Heating &amp; Air on");
+
+    // Scene 5: the office sees the warranty registration falling due, the claimed home and the request.
+    const officeLaptop = await signedInAs(officeMember.id);
+    expect((await officeLaptop.get("/")).headers.get("location")).toBe("/provider");
+    const officePage = await (await officeLaptop.get("/provider")).text();
+    expect(officePage).toContain("warranty registration due by");
+    expect(officePage).toContain("40 Elm Road");
+    expect(officePage).toContain("Claimed by the homeowner.");
+    expect(await (await officeLaptop.get(systemPage)).text()).toContain("The furnace is short cycling.");
+
+    // Anyone else who taps the same tag sees the public card, and nothing private.
+    const stranger = new Browser();
+    await stranger.get((await simulateTap(env, BASE, uid))!);
+    const card = await (await stranger.get(systemPage)).text();
+    expect(card).toContain("Your home? Ask Demo Heating &amp; Air to send you an invite.");
+    expect(card).not.toContain("short cycling");
+    expect(card).not.toContain("40 Elm Road");
+    expect(card).not.toContain(pat);
   });
 });

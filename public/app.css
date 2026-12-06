@@ -34,3 +34,8 @@ form:has(option.k-heat_pump:checked) .for-heat_pump,
 form:has(option.k-water_heater:checked) .for-water_heater,
 form:has(option.k-boiler:checked) .for-boiler,
 form:has(option.k-other:checked) .for-other { display: block; }
+.brand { margin-bottom: 1rem; font-size: 1.2rem; }
+.brand img { display: block; max-height: 3.5rem; max-width: 70%; }
+.actions { display: grid; gap: 0.6rem; margin: 1rem 0; }
+.actions:empty { display: none; }
+.actions .button, .actions button { box-sizing: border-box; width: 100%; min-height: 48px; text-align: center; font-weight: 600; }

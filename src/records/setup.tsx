@@ -8,11 +8,13 @@ import type { AppEnv } from "../env";
 import { formatDate, viewerTimeZone } from "../pages/format";
 import { Layout } from "../pages/layout";
 import { PhotoInput } from "../pages/photo-input";
+import { normalizeEmail } from "../signin/codes";
 import { signInLink } from "../signin/routes";
 import { signedIn, type SignedIn } from "../signin/session";
 import { readTapPass, type TapPass } from "../tags/pass";
 import { getTag } from "../tags/registry";
 import { notActive } from "../tags/routes";
+import { startHandoff } from "./handoff";
 import { isOwnUnusedPhoto } from "./photos";
 import { listKinds, recentPlaces, type Kind, type KindField, type RecentPlace } from "./things";
 
@@ -28,6 +30,8 @@ type SetupValues = {
   /** A recent home's id, or "new". */
   place: string;
   new_place_label: string;
+  /** For a new home: where the homeowner's invite is emailed. Empty when the tech left it out. */
+  owner_email: string;
   new_install: boolean;
 };
 
@@ -127,6 +131,10 @@ function SetupForm(props: {
             Name for a new home, such as the street (optional)
             <input name="new_place_label" value={values.new_place_label} maxlength={MAX_TEXT} />
           </label>
+          <label>
+            Homeowner's email for a new home, to send their invite (optional)
+            <input type="email" name="owner_email" value={values.owner_email} maxlength={254} autocomplete="off" />
+          </label>
         </fieldset>
         <label class="choice">
           <input type="checkbox" name="new_install" value="1" checked={values.new_install} />
@@ -149,6 +157,7 @@ function readValues(body: Record<string, unknown>, fields: KindField[]): SetupVa
     label_photo_id: text("label_photo_id"),
     place: text("place") || "new",
     new_place_label: text("new_place_label"),
+    owner_email: text("owner_email"),
     new_install: text("new_install") === "1",
   };
 }
@@ -165,6 +174,9 @@ async function problemWith(db: D1Database, values: SetupValues, kinds: Kind[], m
   if (!(await isOwnUnusedPhoto(db, values.unit_photo_id, me.personId))) return { message: "Take the photo of the unit again.", clear: "unit_photo_id" };
   if (values.label_photo_id && !(await isOwnUnusedPhoto(db, values.label_photo_id, me.personId))) {
     return { message: "Take the photo of the label again.", clear: "label_photo_id" };
+  }
+  if (values.place === "new" && values.owner_email && !normalizeEmail(values.owner_email)) {
+    return { message: "The homeowner's email should be a full address, like name@example.com." };
   }
   if (values.place !== "new") {
     const place = await db
@@ -282,6 +294,7 @@ setupRoutes.get("/setup/:uid", async (c) => {
     label_photo_id: "",
     place: "new",
     new_place_label: "",
+    owner_email: "",
     new_install: false,
   };
   return c.html(
@@ -330,7 +343,15 @@ setupRoutes.post("/setup/:uid", async (c) => {
     place: values.place === "new" ? { label: values.new_place_label || null } : { id: values.place },
     newInstall: values.new_install,
   });
-  if (thingId) return c.redirect(`/s/${thingId}`, 303);
+  if (thingId) {
+    // A system added to a home that already exists goes straight to its page. A new invite would
+    // cancel the one the homeowner may already hold.
+    if (values.place !== "new") return c.redirect(`/s/${thingId}`, 303);
+    // A new home gets its handoff: a one-time code for the homeowner, emailed too when the tech
+    // gave an address. A second press of Confirm skips this and lands on the system page.
+    const home = await c.env.DB.prepare("SELECT place_id FROM things WHERE id = ?").bind(thingId).first<{ place_id: string }>();
+    return c.redirect(await startHandoff(c, home!.place_id, me.personId, normalizeEmail(values.owner_email)), 303);
+  }
 
   // The tag stopped being blank while this form was open, usually from a second press of Confirm.
   const tag = await getTag(c.env.DB, uid);

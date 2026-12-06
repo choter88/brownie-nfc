@@ -1,4 +1,4 @@
-# Home systems demo
+# Brownie
 
 A tag on a home system opens that system's record. This repository holds the Stage 0 demo.
 
@@ -50,9 +50,11 @@ Photos are kept in a local copy of the photo storage, next to the local database
 
 ## The deployed demo
 
-- Address: https://tap-demo.peter-hyung-cho.workers.dev
+- Address: https://demo.trybrownie.com. The older address, https://tap-demo.peter-hyung-cho.workers.dev, still works.
+- Signed in, the front page opens the office page for a provider's member, and "Your systems" for anyone else.
 - Simulator: add `/sim` to the address. It needs the admin token.
 - Publish a new version: `npm run deploy:demo`
 - Apply new database migrations first when there are any: `npx wrangler d1 migrations apply DB --env demo --remote`
-- Sign-in codes are emailed through Resend from its test sender, which delivers only to the address the Resend account was made with. Phase 3 adds a domain so anyone can receive them.
+- Sign-in codes, invites and service requests are emailed through Resend from `hello@mail.trybrownie.com`, so they reach any address.
+- A provider's logo is a file in `public/brand/`, named in the provider's `logo` column.
 - Photos are stored in the R2 bucket `tap-demo-photos`.

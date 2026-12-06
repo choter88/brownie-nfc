@@ -118,7 +118,9 @@ describe("confirming setup (spec section 8.2)", () => {
     const res = await confirm(browser, uid, { unit_photo_id: unit, label_photo_id: label, field_serial: "" });
 
     expect(res.status).toBe(303);
-    const thingId = res.headers.get("location")!.replace("/s/", "");
+    // A new home lands on its handoff page, so the system is found through the tag.
+    expect(res.headers.get("location")).toMatch(/^\/handoff\/[0-9A-F]{64}$/);
+    const thingId = (await getTag(env.DB, uid))!.thing_id!;
     expect(await getTag(env.DB, uid)).toMatchObject({ status: "active", thing_id: thingId });
 
     const thing = await env.DB.prepare("SELECT * FROM things WHERE id = ?").bind(thingId).first<Record<string, unknown>>();
@@ -153,8 +155,8 @@ describe("confirming setup (spec section 8.2)", () => {
 
   it("records a new install on the setup entry", async () => {
     const { browser, uid } = await techAtBlankTag();
-    const res = await confirm(browser, uid, { new_install: "1" });
-    const thingId = res.headers.get("location")!.replace("/s/", "");
+    await confirm(browser, uid, { new_install: "1" });
+    const thingId = (await getTag(env.DB, uid))!.thing_id!;
     const log = await env.DB.prepare("SELECT card FROM logs WHERE thing_id = ? AND type = 'setup'").bind(thingId).first<{ card: string }>();
     expect(JSON.parse(log!.card)).toEqual({ tag_uid: uid, new_install: true });
   });
@@ -164,9 +166,9 @@ describe("confirming setup (spec section 8.2)", () => {
     const waterHeater = kinds.find((k) => k.slug === "water_heater")!.id;
     const details = async (fields: Record<string, string>) => {
       const { browser, uid } = await techAtBlankTag();
-      const res = await confirm(browser, uid, { field_filter_size: "16x25x1", ...fields });
+      await confirm(browser, uid, { field_filter_size: "16x25x1", ...fields });
       const row = await env.DB.prepare("SELECT details FROM things WHERE id = ?")
-        .bind(res.headers.get("location")!.replace("/s/", ""))
+        .bind((await getTag(env.DB, uid))!.thing_id)
         .first<{ details: string }>();
       return JSON.parse(row!.details);
     };
@@ -176,9 +178,9 @@ describe("confirming setup (spec section 8.2)", () => {
 
   it("offers the tech's recent homes and adds a system to the one chosen", async () => {
     const { browser, uid } = await techAtBlankTag();
-    const first = await confirm(browser, uid);
+    await confirm(browser, uid);
     const placeId = (await env.DB.prepare("SELECT place_id FROM things WHERE id = ?")
-      .bind(first.headers.get("location")!.replace("/s/", ""))
+      .bind((await getTag(env.DB, uid))!.thing_id)
       .first<{ place_id: string }>())!.place_id;
 
     const second = await addBlankTag();
@@ -232,11 +234,15 @@ describe("confirming setup (spec section 8.2)", () => {
   it("makes one system when Confirm is pressed twice", async () => {
     const { browser, uid } = await techAtBlankTag();
     const unit = await uploadPhoto(browser);
+    const invitesBefore = await count("invites");
     const first = await confirm(browser, uid, { unit_photo_id: unit });
     const second = await confirm(browser, uid, { unit_photo_id: unit });
-    expect(second.headers.get("location")).toBe(first.headers.get("location"));
+    // The first press lands on the handoff page. The second finds the tag set up and goes to its system.
+    expect(first.headers.get("location")).toMatch(/^\/handoff\//);
+    expect(second.headers.get("location")).toBe(`/s/${(await getTag(env.DB, uid))!.thing_id}`);
     const row = await env.DB.prepare("SELECT count(*) AS n FROM things WHERE unit_photo_id = ?").bind(unit).first<{ n: number }>();
     expect(row?.n).toBe(1);
+    expect(await count("invites")).toBe(invitesBefore + 1);
   });
 
   it("refuses to set up without a tap pass", async () => {
