@@ -2,6 +2,7 @@
 
 - Date: 2026-12-04
 - Status: Approved by the founder on 2026-12-04, with all 12 recommendations in section 15 accepted as written. Nothing here is built yet.
+- Amended: 2026-12-05, section 17 added (the "Where this goes" sheet), approved by the founder the same day.
 - Builds on: [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md), [Stage 0 demo design](2026-11-26-stage-0-demo-design.md), [roadmap](../plans/2026-11-26-stage-0-roadmap.md)
 - Sources: the founder's request of 2026-12-04 and four answers given the same day: the meeting is 1 to 2 weeks out, no NFC hardware is in hand, the label reader is wanted and built last, and the domain in hand is trybrownie.com
 - Audience: the founder. A step-by-step plan follows this spec, and you approve it before any code is written.
@@ -223,3 +224,36 @@ About $20 to $25 in total. Check each price before paying.
 
 - **This shop may not match the MVP spec's target.** The spec aims at owner-run shops without dispatch software. A company with an operations manager likely has it, so expect "does it talk to our system?" The honest answer today is no. Keep the pitch on what it adds: the record on the unit, and the customer's way back to them.
 - **The MVP spec says to ask before showing.** Ask how they handle install handoff, warranty registration and tune-up renewals first. Their answers tell you which beat to lead with.
+
+## 17. Added on 2026-12-05: the "Where this goes" sheet
+
+Approved by the founder on 2026-12-05. It answers one wish: to show the range of where the product can go, without building any of it.
+
+**What it is:** one printed page with four mock phone screens. Nothing on it works. It is not part of the app, and section 13 does not change.
+
+| Mock screen | What it tells the shop |
+|---|---|
+| A text message to a homeowner: "Your furnace is due for a tune-up", with a reply that books it | Tune-ups get booked without a phone call |
+| A tech's phone after a tap: likely causes for this model, and what fixed this unit last time | Less time finding the fault |
+| An office list of systems more than 12 years old, with the homeowner beside each | Replacement leads from records they already have |
+| A visit logged on the tag, appearing on the job in "your dispatch software" | No double entry |
+
+**Rules:**
+
+- **Every mock is marked "Not built yet".** No one should be able to mistake it for a working screen.
+- **The heading is a question:** "Which of these would you want first?" Their answer shapes the pilot.
+- **It stays outside the app.** One file stored with the project, not served by the demo site and not linked from any page. No button in the app points at something unbuilt.
+- **Same look as the real screens.** It is drawn with the mockups in section 8 and approved with them.
+- **No product is named for the dispatch software,** and no dates or prices are promised. If they ask when, the answer is "after the pilot, in the order you tell me".
+- **Sample names only,** as in the demo data.
+- **It comes out after the three beats,** never before.
+
+**Cost and time:** $0, on plain paper. About two hours inside step 3 of section 4. If time runs short it is cut before anything in section 4's cut order.
+
+**Proposed for plan 2, not yet approved.** You decide these when you approve that plan:
+
+| Proposal | Now in this spec |
+|---|---|
+| About 20 more homes in the demo data, without photos, so the office list looks like a real book of business | Three homes (section 9) |
+| The office page shown on a laptop, as a third device | Two phones, with the office page as an optional beat (section 2) |
+| Weatherproof label sheets for the QR labels, about $15 | Plain paper, $0 (section 14) |
