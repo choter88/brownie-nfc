@@ -1172,7 +1172,10 @@ git commit -m "Record demo sign-in on the demo, and describe Demo controls in th
 - The final report lists what works on the demo, what the founder's check found, and every hardening fix made after a review.
 - Notes for the next plan of the demo:
   - The reset command must keep these three people and their sessions, give them names that suit Air Concepts, and make the Homeowner the owner of the first home.
-  - The night-before checklist gains, in this order: replace the admin token, unlock the laptop, scan the phone, press each role once and read the small print.
+  - The night-before checklist gains, in this order: replace the admin token, sign the three demo people out everywhere, unlock the laptop, scan the phone, press each role once and read the small print. Replacing the token locks Demo controls and kills unused codes, but it does not end a session a demo button already made. The sign-out step is one command on the demo database that deletes the sessions of the three people in `src/demo/people.ts`. The next plan writes that command out, or folds it into the reset command.
+  - The same checklist says: make the phone's code where no one else can see the laptop screen, generate the new admin token the way the README describes (long and random), and replace the token and sign the demo people out once more after the meeting.
+  - One address on demo day. The demo answers at `demo.trybrownie.com` and at its workers.dev address, and a device signed in on one is a stranger on the other. The sticker link, the printed QR labels and every step of the checklist use `demo.trybrownie.com` only.
+  - For the later production environment: `ENV` in `wrangler.jsonc` defaults to `local`, the permissive value. Production must set `ENV` itself, and must have no `ADMIN_TOKEN` it does not need.
   - The look and feel pass restyles the Demo controls page and the footer with everything else.
 
 ## Spec coverage
