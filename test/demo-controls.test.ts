@@ -111,3 +111,87 @@ describe("demo sign-in (demo spec section 18)", () => {
     expect(page).toContain("is not in this database yet");
   });
 });
+
+describe("unlocking another device with a one-time code (demo spec section 18)", () => {
+  /** Makes a code on an unlocked browser and returns the path its QR code holds. */
+  async function newCodePath(): Promise<string> {
+    const laptop = await unlocked();
+    const res = await laptop.post("/sim/devices", {});
+    expect(res.status).toBe(200);
+    const page = await res.text();
+    expect(page).toContain("<svg");
+    return page.match(/http:\/\/localhost(\/sim\/join\/[0-9A-F]{64})/)![1];
+  }
+
+  it("refuses to make a code on a browser that is not unlocked", async () => {
+    const res = await new Browser().post("/sim/devices", {});
+    expect(res.status).toBe(403);
+    expect(await res.text()).not.toContain("/sim/join/");
+  });
+
+  it("unlocks a phone that opens the link and presses the button, for seven days", async () => {
+    const path = await newCodePath();
+    const phone = new Browser();
+
+    // Looking at the page does not use the code up, however often.
+    for (let look = 0; look < 2; look++) {
+      const ask = await phone.get(path);
+      expect(ask.status).toBe(200);
+      expect(await ask.text()).toContain("Unlock this device");
+      expect(phone.cookies.has("admin")).toBe(false);
+    }
+
+    const res = await phone.post(path, {});
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/sim/roles");
+    expect(res.headers.get("set-cookie")).toMatch(/admin=[0-9A-Fa-f]{64}; Max-Age=604800; Path=\/sim; HttpOnly; SameSite=Lax/);
+    expect(await (await phone.get("/sim/roles")).text()).toContain("Demo controls");
+    expect((await phone.post("/sim/roles/tech", {})).status).toBe(303);
+  });
+
+  it("works once", async () => {
+    const path = await newCodePath();
+    expect((await new Browser().post(path, {})).status).toBe(303);
+
+    const second = new Browser();
+    const res = await second.post(path, {});
+    expect(res.status).toBe(410);
+    expect(await res.text()).toContain("This code no longer works");
+    expect(second.cookies.has("admin")).toBe(false);
+    expect((await second.get(path)).status).toBe(410);
+  });
+
+  it("stops working after five minutes", async () => {
+    const path = await newCodePath();
+    await env.DB.prepare("UPDATE login_codes SET expires_at = ? WHERE email = 'demo-device'").bind(Date.now() - 1).run();
+    const phone = new Browser();
+    expect((await phone.get(path)).status).toBe(410);
+    expect((await phone.post(path, {})).status).toBe(410);
+    expect(phone.cookies.has("admin")).toBe(false);
+  });
+
+  it("stops working when the admin token is replaced", async () => {
+    const path = await newCodePath();
+    const phone = new Browser({ ...env, ADMIN_TOKEN: "a-new-token" });
+    expect((await phone.post(path, {})).status).toBe(410);
+    expect(phone.cookies.has("admin")).toBe(false);
+  });
+
+  it("refuses a made-up code", async () => {
+    const phone = new Browser();
+    expect((await phone.post(`/sim/join/${"0".repeat(64)}`, {})).status).toBe(410);
+    expect(phone.cookies.has("admin")).toBe(false);
+  });
+
+  it("does not exist in production", async () => {
+    const path = await newCodePath();
+    const admin = `admin=${(await unlocked()).cookies.get("admin")}`;
+    for (const bad of NOT_TEST) {
+      expect((await app.request(`https://example.com${path}`, {}, bad)).status).toBe(404);
+      const join = await app.request(`https://example.com${path}`, formPost("https://example.com"), bad);
+      expect(join.status).toBe(404);
+      expect(join.headers.get("set-cookie")).toBeNull();
+      expect((await app.request("https://example.com/sim/devices", formPost("https://example.com", admin), bad)).status).toBe(404);
+    }
+  });
+});

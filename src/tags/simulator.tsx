@@ -42,7 +42,7 @@ export async function simulateTap(env: Bindings, base: string, uid: string): Pro
 }
 
 /** What the admin cookie holds once unlocked. Not the token itself. */
-async function adminCookieValue(env: Bindings): Promise<string | null> {
+export async function adminCookieValue(env: Bindings): Promise<string | null> {
   return env.ADMIN_TOKEN ? sha256Hex(`sim:${env.ADMIN_TOKEN}`) : null;
 }
 
@@ -79,7 +79,7 @@ export function forbidden(c: Context<AppEnv>) {
 const UNLOCK_SECONDS = 7 * 24 * 60 * 60;
 
 /** Marks this browser as unlocked. The caller has already checked the admin token or a one-time device code. */
-async function unlockThisBrowser(c: Context<AppEnv>): Promise<void> {
+export async function unlockThisBrowser(c: Context<AppEnv>): Promise<void> {
   setAppCookie(c, ADMIN_COOKIE, (await adminCookieValue(c.env))!, UNLOCK_SECONDS, "/sim");
 }
 
