@@ -107,3 +107,56 @@ From the second round. Every request finished normally, and none was stopped.
 | `GET /setup/:uid`, `POST /setup/:uid`, `POST /photos`, `POST /signin/code` | Not captured: they ran in the first round, before recording started | | |
 
 The system page went over the 10 ms free-plan limit twice, at 20 and 24 ms, on its first loads, then took 6 and 8 ms. That fits the startup cost seen in Phase 1. The plan decision stays with the founder. Re-measure before the first provider meeting (Phase 4), and look then at the date formatting on that page, which builds a new formatter for every entry.
+
+## The homeowner side on the deployed demo
+
+- Date measured: 2026-12-06. The homeowner side went live on 2026-12-04 as version `814e007f-d136-4070-b259-f2824e4f27fb`.
+- Deployed version at the check: `456f17ba-6fee-4297-9e63-526b33b5b7ac`. It is the homeowner side with demo sign-in added on top.
+- Plan: Workers Paid, chosen in the Air Concepts demo spec (decision 8). This settles the decision left pending above.
+- The founder played the tech, the homeowner and the office on one iPhone and one laptop.
+
+### Phones
+
+| Check | Result |
+|---|---|
+| iOS version | 26.6.1 |
+| Sign-in code from hello@mail.trybrownie.com: inbox or spam | Inbox. Three codes were sent and used during the check |
+| Offered to fill in the emailed code | Not reported |
+| Setup with the homeowner's email ended on the handoff page | The page was not reported. The database shows the setup and an emailed invite made in the same second |
+| Invite email: inbox or spam, and the logo or name | Inbox. The logo was not reported |
+| Claimed after signing in, with two presses | Claimed 2 minutes 20 seconds after the setup, by the database. The presses were not reported |
+| Owner's page: logo or name, Call, Request service, history | Request service worked: the request joined the history 31 seconds after the claim. The rest was not reported |
+| Service request reached the office, and Reply went to the homeowner | It arrived. Reply was not reported. A test covers the reply-to address |
+| Office page: the warranty registration and the claimed home | Not reported |
+| Public card showed nothing private | Yes, in a fresh private window. Fetched again from the command line as a stranger: no serial number on the page |
+| The old workers.dev address still loads | Yes |
+| Dictation into the note box | Not tried |
+| Scan to Confirm for a visit, by stopwatch, in seconds | Not tried |
+| Tap to Confirm, from the database, in seconds | No visit was logged in this check. The last measured value stays 44.4, from 2026-11-27 |
+| Android, if checked | Not checked. One Android check is part of the demo's plan 2 |
+
+Notes:
+
+- The timed visit and dictation move to the rehearsal in the demo's plan 2. That plan turns the visit log into one screen, so timing today's two-step log would measure a screen that is about to be replaced.
+- The first attempt at this check, on 2026-12-05, stopped at a dead end: a signed-in person who is not a shop member tapped a blank tag and read only "This tag is not set up yet.", with no word on who they were signed in as. The demo sign-in plan fixed that page and added one-press sign-in for the demo's three people. Both were live at this check.
+- The home was claimed by the person demo sign-in uses as the Homeowner, signed in by emailed code. That person now owns one test home with one furnace. The reset command in plan 2 replaces it.
+- Within minutes of `demo.trybrownie.com` going live on 2026-12-04, automated scanners asked it for files such as `/.env` and `/backup.sql`. Every one got "Page not found".
+
+### Processor time
+
+Only pages a stranger can open were recorded. The recording started after the founder had finished, and the signed-in pages need a signed-in person. The rest are taken at the rehearsal in plan 2, with the recording running from the start. On Workers Paid none of these numbers is near a limit.
+
+| Route | Samples, in ms | Median | Highest |
+|---|---|---|---|
+| `GET /s/:thingId`, as the owner | Not captured | | |
+| `GET /s/:thingId`, the public card | 16, 10, 13, 4, 1, 10 | 10 | 16 |
+| `GET /home` | Not captured | | |
+| `GET /provider` | Not captured | | |
+| `POST /setup/:uid`, with the invite email | Not captured | | |
+| `GET /handoff/:token` | Not captured | | |
+| `POST /claim/:token` | Not captured | | |
+| `POST /s/:thingId/request` | Not captured | | |
+| `GET /`, signed out | 0, 1, 1 | 1 | 1 |
+| `GET /signin`, signed out | 14, 1, 14 | 14 | 14 |
+
+On 2026-12-04 the front page was also sampled 37 times, mostly by automated scanners: median 8 ms, highest 36 ms.

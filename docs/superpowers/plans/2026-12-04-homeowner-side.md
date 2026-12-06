@@ -125,7 +125,7 @@ This task changes things outside this computer. Each step that does so needs the
 
 **Changed during execution.** The `homeowner-side` worktree in step 7 was made from this branch's head before the merge, not from `main` after it, so Tasks 2 to 6 could start while the founder took the look in step 4. It is the same code `main` holds once this branch is merged.
 
-- [ ] **Step 1: Check the demo database before changing it (read-only)**
+- [x] **Step 1: Check the demo database before changing it (read-only)**
 
 ```bash
 npx wrangler d1 execute DB --env demo --remote --command "SELECT type, count(*) AS n FROM logs GROUP BY type"
@@ -134,7 +134,7 @@ npx wrangler d1 time-travel info DB --env demo
 
 Expected: the first lists only `setup` and `visit`. The second prints a bookmark, which is a point the database can be restored to. Note it in the conversation. If any `warranty_registered` row shows up, stop and tell the founder.
 
-- [ ] **Step 2: Apply migration 0003 to the demo database (with the founder's yes)**
+- [x] **Step 2: Apply migration 0003 to the demo database (with the founder's yes)**
 
 ```bash
 npx wrangler d1 migrations apply DB --env demo --remote
@@ -142,7 +142,7 @@ npx wrangler d1 migrations apply DB --env demo --remote
 
 Expected: lists `0003_kinds_v2.sql`, asks for confirmation, and reports it applied. It runs as one transaction. If it fails, nothing changed, so report the error and stop.
 
-- [ ] **Step 3: Deploy (with the founder's yes)**
+- [x] **Step 3: Deploy (with the founder's yes)**
 
 ```bash
 npm run deploy:demo
@@ -150,7 +150,7 @@ npm run deploy:demo
 
 Expected: prints `https://tap-demo.peter-hyung-cho.workers.dev`.
 
-- [ ] **Step 4: A five-minute look (founder)**
+- [x] **Step 4: A five-minute look (founder)**
 
 On the computer, open `/sim` on the demo address, press "New blank tag", then "Tap". On the iPhone, scan the code, choose Furnace, type a filter size, take any photo as the unit photo, tick "This is a new install" and press "Confirm setup".
 
@@ -158,7 +158,7 @@ Expected on the system page: "Filter size", "Next tune-up due:", "Installed by",
 
 If anything differs, stop and fix it on this branch before merging. Timing and processor measurements wait for Task 7 (decision 1).
 
-- [ ] **Step 5: Record it in the roadmap**
+- [x] **Step 5: Record it in the roadmap**
 
 In `docs/superpowers/plans/2026-11-26-stage-0-roadmap.md`, add this section directly above `## Notes carried into Phase 2, settled`, with the date filled in:
 
@@ -176,7 +176,7 @@ git add docs/superpowers/plans/2026-11-26-stage-0-roadmap.md
 git commit -m "Record Phase 3a on the demo and the order the Air Concepts demo sets"
 ```
 
-- [ ] **Step 6: Merge into `main` (with the founder's yes)**
+- [x] **Step 6: Merge into `main` (with the founder's yes)**
 
 Run from the main folder, `/Users/petercho/Documents/projects/brownie-nfc`. It has two uncommitted items of the founder's own, `docs/market-scan.md` and `docs/pilot-prospects-oc.csv`. Leave both as they are. The merge does not touch either file.
 
@@ -187,7 +187,7 @@ git -C /Users/petercho/Documents/projects/brownie-nfc log --oneline -1
 
 Expected: the last line shows "Merge Phase 3a: tech side". If git reports a conflict, stop and tell the founder. Do not resolve it by discarding their files.
 
-- [ ] **Step 7: Start this plan's worktree**
+- [x] **Step 7: Start this plan's worktree**
 
 ```bash
 cd /Users/petercho/Documents/projects/brownie-nfc
@@ -218,7 +218,7 @@ Anyone who taps and is not the owner or the provider now sees the public card (S
   - `DueLine(props: { thing: ThingRecord; timeZone: string })`, exported from `src/records/system.tsx`.
   - The stylesheet classes `brand` and `actions`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts file=test/public-card.test.ts
 // Spec section 13, "Public card": what anyone sees who is not the owner or the provider.
@@ -391,13 +391,13 @@ with:
   });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `npx vitest run test/public-card.test.ts test/home.test.ts test/system.test.ts`
 
 Expected: all four public card tests fail with `no such column: logo`, the home page test fails because the `x-robots-tag` header is missing, and two system page tests fail because a stranger does not yet see the due line or the quick checks.
 
-- [ ] **Step 3: Add the migration**
+- [x] **Step 3: Add the migration**
 
 ```sql file=migrations/0004_homeowner.sql
 -- The homeowner side (Stage 0 spec sections 6 and 8.4, Air Concepts demo spec section 5).
@@ -420,7 +420,7 @@ CREATE INDEX invites_by_place ON invites (place_id);
 ALTER TABLE providers ADD COLUMN logo TEXT;
 ```
 
-- [ ] **Step 4: Add the provider's look**
+- [x] **Step 4: Add the provider's look**
 
 ```tsx file=src/pages/brand.tsx
 // A provider's own look on the pages a homeowner sees (Air Concepts demo spec, section 5).
@@ -471,7 +471,7 @@ form:has(option.k-other:checked) .for-other { display: block; }
 .actions .button, .actions button { box-sizing: border-box; width: 100%; min-height: 48px; text-align: center; font-weight: 600; }
 ```
 
-- [ ] **Step 5: Give a system its provider's id, phone and logo**
+- [x] **Step 5: Give a system its provider's id, phone and logo**
 
 In `src/records/things.ts`, replace:
 
@@ -505,7 +505,7 @@ with:
          sp.logo AS service_provider_logo, cp.name AS installed_by,
 ```
 
-- [ ] **Step 6: Draw the public card**
+- [x] **Step 6: Draw the public card**
 
 In `src/records/system.tsx`, replace:
 
@@ -652,7 +652,7 @@ with:
    * minimal:          the public card (spec section 7). The name is from before 2026-11-28
 ```
 
-- [ ] **Step 7: Tell search engines not to list any page**
+- [x] **Step 7: Tell search engines not to list any page**
 
 In `src/index.tsx`, replace:
 
@@ -668,13 +668,13 @@ with:
   c.header("X-Robots-Tag", "noindex");
 ```
 
-- [ ] **Step 8: Run everything**
+- [x] **Step 8: Run everything**
 
 Run: `npm test && npm run typecheck`
 
 Expected: 24 test files and 261 tests passed, and the type check prints no errors.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add migrations/0004_homeowner.sql src/pages/brand.tsx src/records/things.ts src/records/system.tsx src/access.ts src/index.tsx public/app.css test/public-card.test.ts test/home.test.ts test/system.test.ts
@@ -698,7 +698,7 @@ The owner of a home gets a page listing their systems (Stage 0 spec section 8.4,
   - `homeRoutes` with `GET /home`.
   - The front page sends a signed-in person to `/home`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts file=test/owner-pages.test.ts
 // Spec section 8.4, steps 4 and 5: what the owner of a home sees.
@@ -804,13 +804,13 @@ describe("the front page", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `npx vitest run test/owner-pages.test.ts`
 
 Expected: six of the seven tests fail. `/home` answers 404, the owner's page has no `brand` block, and the front page does not redirect. The test about the tech's page passes already, and must keep passing.
 
-- [ ] **Step 3: Read many systems with one query**
+- [x] **Step 3: Read many systems with one query**
 
 In `src/records/things.ts`, replace the whole `getThing` function:
 
@@ -909,7 +909,7 @@ export async function thingsOwnedBy(db: D1Database, personId: string): Promise<T
 }
 ```
 
-- [ ] **Step 4: Add the homeowner's page**
+- [x] **Step 4: Add the homeowner's page**
 
 ```tsx file=src/records/home.tsx
 // The homeowner's page (spec section 8.4, step 4): one card per system in the homes they own.
@@ -976,7 +976,7 @@ homeRoutes.get("/home", async (c) => {
 });
 ```
 
-- [ ] **Step 5: Lead the owner's system page with the provider**
+- [x] **Step 5: Lead the owner's system page with the provider**
 
 In `src/records/system.tsx`, replace:
 
@@ -1030,7 +1030,7 @@ with:
       ) : null}
 ```
 
-- [ ] **Step 6: Mount the page and send signed-in people to it**
+- [x] **Step 6: Mount the page and send signed-in people to it**
 
 In `src/index.tsx`, replace:
 
@@ -1098,13 +1098,13 @@ app.route("/", systemRoutes);
 app.route("/", homeRoutes);
 ```
 
-- [ ] **Step 7: Run everything**
+- [x] **Step 7: Run everything**
 
 Run: `npm test && npm run typecheck`
 
 Expected: 25 test files and 268 tests passed, and the type check prints no errors.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/records/home.tsx src/records/things.ts src/records/system.tsx src/index.tsx test/owner-pages.test.ts
@@ -1133,7 +1133,7 @@ After setting up a tag at a new home, the tech lands on the handoff page: a one-
   - In `src/records/handoff.tsx`: `startHandoff(c, placeId, personId, email: string | null): Promise<string>`, which returns the handoff page's address, and `handoffRoutes` with `POST /places/:id/invite`, `GET /handoff/:token`, `POST /handoff/:token/email`, `GET /claim/:token` and `POST /claim/:token`.
   - `emailsTo(logSpy, to)` in `test/browser.ts`, for reading printed emails in tests.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add a helper to the end of `test/browser.ts`. Replace:
 
@@ -1654,13 +1654,13 @@ with:
     const systemPage = (await (await phone.get(handoff)).text()).match(/href="(\/s\/[0-9a-f-]{36})">Skip</)![1];
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `npx vitest run test/handoff.test.ts test/access.test.ts test/email.test.ts test/setup.test.ts test/scenes.test.ts`
 
 Expected: `test/handoff.test.ts` fails to load, because `src/records/invites.ts` does not exist. The new access test fails with `looksAfterHome is not a function`. The new email test fails because `html` and `reply_to` are not sent. Two setup tests and the scene test fail because setup still lands on the system page.
 
-- [ ] **Step 3: Add the rule for who looks after an unclaimed home**
+- [x] **Step 3: Add the rule for who looks after an unclaimed home**
 
 Add to the end of `src/access.ts`:
 
@@ -1686,7 +1686,7 @@ export function looksAfterHome(viewer: Viewer, home: { created_by_provider_id: s
 }
 ```
 
-- [ ] **Step 4: Let an email carry an HTML version and a reply-to address**
+- [x] **Step 4: Let an email carry an HTML version and a reply-to address**
 
 In `src/email.ts`, replace:
 
@@ -1728,7 +1728,7 @@ with:
       }),
 ```
 
-- [ ] **Step 5: Add a shared page for something that cannot go ahead**
+- [x] **Step 5: Add a shared page for something that cannot go ahead**
 
 Add to the end of `src/pages/layout.tsx`:
 
@@ -1759,7 +1759,7 @@ export function Stopped(props: { title: string; children?: Child }) {
 }
 ```
 
-- [ ] **Step 6: Add invites**
+- [x] **Step 6: Add invites**
 
 ```ts file=src/records/invites.ts
 // Invites (spec section 8.4): one-time links a homeowner uses to claim a home. A link holds a
@@ -1875,7 +1875,7 @@ export function giftWording(kinds: string[]): string {
 }
 ```
 
-- [ ] **Step 7: Add the handoff page, the invite email and the claim page**
+- [x] **Step 7: Add the handoff page, the invite email and the claim page**
 
 ```tsx file=src/records/handoff.tsx
 // Handing a home to its owner (spec sections 8.2 step 8 and 8.4): the handoff page a tech shows
@@ -2175,7 +2175,7 @@ app.route("/", homeRoutes);
 app.route("/", handoffRoutes);
 ```
 
-- [ ] **Step 8: Add the homeowner's email to setup, and send a new home to its handoff**
+- [x] **Step 8: Add the homeowner's email to setup, and send a new home to its handoff**
 
 In `src/records/setup.tsx`, replace:
 
@@ -2312,13 +2312,13 @@ with:
   }
 ```
 
-- [ ] **Step 9: Run everything**
+- [x] **Step 9: Run everything**
 
 Run: `npm test && npm run typecheck`
 
 Expected: 26 test files and 288 tests passed, and the type check prints no errors.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add src/access.ts src/email.ts src/pages/layout.tsx src/records/invites.ts src/records/handoff.tsx src/records/setup.tsx src/index.tsx test/browser.ts test/handoff.test.ts test/access.test.ts test/email.test.ts test/setup.test.ts test/scenes.test.ts
@@ -2347,7 +2347,7 @@ The owner presses "Request service" on a system, adds an optional message and ph
   - `RequestSent(props: { thing: ThingRecord; timeZone: string })`, exported from `src/records/system.tsx`.
   - `requestRoutes` with `GET /s/:thingId/request` and `POST /s/:thingId/request`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts file=test/request.test.ts
 // Spec section 8.5, and section 13 "Service request email": the owner asks the provider for service.
@@ -2584,13 +2584,13 @@ with:
   it("reports a refusal from Resend as not sent, without logging the email itself", async () => {
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `npx vitest run test/request.test.ts test/email.test.ts`
 
 Expected: every test in `test/request.test.ts` fails, most because `/s/.../request` answers 404, and the new email test fails because no `Idempotency-Key` header is sent.
 
-- [ ] **Step 3: Let an email carry a key against repeats**
+- [x] **Step 3: Let an email carry a key against repeats**
 
 In `src/email.ts`, replace:
 
@@ -2637,7 +2637,7 @@ with:
         subject: email.subject.replace(/[\r\n]+/g, " "),
 ```
 
-- [ ] **Step 4: Carry what a request needs on a system, and show a provider the requests sent to it**
+- [x] **Step 4: Carry what a request needs on a system, and show a provider the requests sent to it**
 
 In `src/records/things.ts`, replace:
 
@@ -2743,7 +2743,7 @@ with:
          OR (l.type = 'service_request' AND json_extract(l.card, '$.to_provider_id') = ?2))
 ```
 
-- [ ] **Step 5: Add the request page**
+- [x] **Step 5: Add the request page**
 
 ```tsx file=src/records/request.tsx
 // Scene 4, request service (spec section 8.5): the owner sends the provider that holds the
@@ -2980,7 +2980,7 @@ app.route("/", handoffRoutes);
 app.route("/", requestRoutes);
 ```
 
-- [ ] **Step 6: Show the button, the sent line and the request in the history**
+- [x] **Step 6: Show the button, the sent line and the request in the history**
 
 In `src/records/system.tsx`, replace:
 
@@ -3080,13 +3080,13 @@ with:
       </div>
 ```
 
-- [ ] **Step 7: Run everything**
+- [x] **Step 7: Run everything**
 
 Run: `npm test && npm run typecheck`
 
 Expected: 27 test files and 298 tests passed, and the type check prints no errors.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/email.ts src/records/request.tsx src/records/things.ts src/records/system.tsx src/records/home.tsx src/index.tsx test/request.test.ts test/email.test.ts
@@ -3112,7 +3112,7 @@ A provider's member gets one page: what is due in the next 60 days, and the prov
   - `dueSoon(things: ThingRecord[], now: number)` in `src/records/provider.tsx`, and `providerRoutes` with `GET /provider`.
   - The front page sends a provider's member to `/provider`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts file=test/provider.test.ts
 // Spec sections 8.7 and 9: the office page, with what is due in the next 60 days and the provider's homes.
@@ -3360,13 +3360,13 @@ describe("the homeowner side end to end (scenes 3 to 5)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `npx vitest run test/provider.test.ts test/scenes.test.ts`
 
 Expected: every test in `test/provider.test.ts` fails, because `/provider` answers 404 and the front page sends everyone to `/home`. The new scene test fails at the line that expects the office member to land on `/provider`. The older scene test passes.
 
-- [ ] **Step 3: Read the systems a provider looks after**
+- [x] **Step 3: Read the systems a provider looks after**
 
 Add to the end of `src/records/things.ts`. Replace:
 
@@ -3397,7 +3397,7 @@ export async function thingsServicedBy(db: D1Database, providerId: string): Prom
 }
 ```
 
-- [ ] **Step 4: Add the office page**
+- [x] **Step 4: Add the office page**
 
 ```tsx file=src/records/provider.tsx
 // Scene 5, the office page (spec sections 8.7 and 9): what is due in the next 60 days, and the
@@ -3518,7 +3518,7 @@ providerRoutes.get("/provider", async (c) => {
 });
 ```
 
-- [ ] **Step 5: Mount it, send members to it, and link to it from the tech's system page**
+- [x] **Step 5: Mount it, send members to it, and link to it from the tech's system page**
 
 In `src/index.tsx`, replace:
 
@@ -3580,13 +3580,13 @@ with:
       {access.canLog ? <script src="/photo.js" defer></script> : null}
 ```
 
-- [ ] **Step 6: Run everything**
+- [x] **Step 6: Run everything**
 
 Run: `npm test && npm run typecheck`
 
 Expected: 28 test files and 306 tests passed, and the type check prints no errors.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/records/provider.tsx src/records/things.ts src/records/system.tsx src/index.tsx test/provider.test.ts test/scenes.test.ts
@@ -3603,7 +3603,7 @@ This task changes things outside this computer. Each step that does so needs the
 - Modify: `wrangler.jsonc`, `worker-configuration.d.ts`, `README.md`, `docs/measurements.md`, `docs/superpowers/plans/2026-11-26-stage-0-roadmap.md`
 - Create, if the founder has the file: `public/brand/air-concepts.png`
 
-- [ ] **Step 1: Final checks and the security review, before anything is deployed**
+- [x] **Step 1: Final checks and the security review, before anything is deployed**
 
 Run: `npm test && npm run typecheck`
 
@@ -3623,7 +3623,7 @@ A small fix that only hardens security is made without asking, written down unde
 
 **Fixes made from the final review (2026-12-04).** The review on Fable found no critical fault and one important one, fixed before any deploy. Sending an invite again to a corrected address used to send the same link, so the mistyped address kept a link that could claim the home. A different address now gets a new invite, which cancels the earlier link. The dead-link page gained a sentence for the tech who sent the invite. The office page now asks the access module about each system, so a system whose grant has ended is not listed. These are hardening fixes, made without asking under the founder's standing rule, and listed in the final report.
 
-- [ ] **Step 2: Verify the sending domain with Resend (founder)**
+- [x] **Step 2: Verify the sending domain with Resend (founder)**
 
 In Resend, open Domains and add `mail.trybrownie.com`. If Resend offers a "Sign in to Cloudflare" button, press it so Resend adds its own records. If it does not, copy each record Resend lists into the DNS page for trybrownie.com in Cloudflare, exactly as shown. The records sit under `mail.` only. The Google mail on trybrownie.com is not touched. Wait until Resend shows the domain as Verified.
 
@@ -3637,13 +3637,13 @@ dig +short TXT resend._domainkey.mail.trybrownie.com
 
 Expected: one long line that starts with `"p=`. Resend's own Verified mark is what counts. Do not go on to step 5 until it shows, because every sign-in code depends on this sender.
 
-- [ ] **Step 3: Move to Cloudflare's paid plan (founder, a purchase)**
+- [x] **Step 3: Move to Cloudflare's paid plan (founder, a purchase)**
 
 In the Cloudflare dashboard, open Workers & Pages, then Plans, and choose Workers Paid, $5 a month. This is decision 8 of the demo spec. It lifts the 10 ms processor limit that first loads have gone over. It can be cancelled after the meeting.
 
 **Found on 2026-12-04.** The founder's Cloudflare account already has Workers Paid, for another project. The plan covers the whole account, and this login has one account, so nothing was bought.
 
-- [ ] **Step 4: The logo, if the founder has it**
+- [x] **Step 4: The logo, if the founder has it**
 
 Save Air Concepts' logo as `public/brand/air-concepts.png`. The name must be lower case letters, digits and dashes, ending in `.png`, `.svg`, `.jpg`, `.jpeg` or `.webp`. Keep it under about 200 KB and at least 112 pixels tall. If the file has another ending, use that ending here and in step 9.
 
@@ -3656,7 +3656,7 @@ Without a file, skip this step. Pages then show the provider's name as text, and
 
 **Done on 2026-12-04, with a caution.** The founder supplied the logo as a PNG of 191 by 61 pixels with a clear background. That is below the 112 pixels asked for above, so it will look a little soft on a phone. A larger file replaces it when the founder has one.
 
-- [ ] **Step 5: Give the demo its own address and sender**
+- [x] **Step 5: Give the demo its own address and sender**
 
 In `wrangler.jsonc`, replace:
 
@@ -3713,7 +3713,7 @@ git add wrangler.jsonc worker-configuration.d.ts
 git commit -m "Give the demo its own address and its own email sender"
 ```
 
-- [ ] **Step 6: Check the demo database before changing it (read-only)**
+- [x] **Step 6: Check the demo database before changing it (read-only)**
 
 ```bash
 npx wrangler d1 time-travel info DB --env demo
@@ -3722,7 +3722,7 @@ npx wrangler d1 execute DB --env demo --remote --command "SELECT name FROM provi
 
 Expected: a bookmark, which is a point the database can be restored to. Note it in the conversation. The second command lists one provider.
 
-- [ ] **Step 7: Apply migration 0004 to the demo database (with the founder's yes)**
+- [x] **Step 7: Apply migration 0004 to the demo database (with the founder's yes)**
 
 ```bash
 npx wrangler d1 migrations apply DB --env demo --remote
@@ -3730,7 +3730,7 @@ npx wrangler d1 migrations apply DB --env demo --remote
 
 Expected: lists `0004_homeowner.sql`, asks for confirmation, and reports it applied. It only adds a table and a column. If it fails, nothing changed, so report the error and stop.
 
-- [ ] **Step 8: Deploy, and check both addresses (with the founder's yes)**
+- [x] **Step 8: Deploy, and check both addresses (with the founder's yes)**
 
 ```bash
 npm run deploy:demo
@@ -3746,7 +3746,7 @@ curl -sSI https://demo.trybrownie.com/ | grep -i x-robots-tag
 
 Expected: `200`, `200`, and `x-robots-tag: noindex`. If the first one cannot connect yet, wait five minutes and try again. If Wrangler refuses the address because a DNS record named `demo` already exists, or because it cannot find trybrownie.com in this Cloudflare account, stop and tell the founder. Do not delete DNS records.
 
-- [ ] **Step 9: Give the demo provider a phone number and its logo (founder)**
+- [x] **Step 9: Give the demo provider a phone number and its logo (founder)**
 
 The founder runs this in their own terminal, with a number they can answer in place of the one shown. Leave out `, logo = 'air-concepts.png'` if step 4 was skipped.
 
@@ -3758,7 +3758,7 @@ Expected: one row changed. The demo has one provider.
 
 **Changed on 2026-12-04.** The founder gave the number in the conversation and asked for it to be used, so the command is run from the conversation with the founder's yes, with the number written as (area code) and seven digits and no extension. The number is not written into this repository.
 
-- [ ] **Step 10: The check on the phones (founder)**
+- [x] **Step 10: The check on the phones (founder)**
 
 Sign-in is per address, so every device signs in once more on `demo.trybrownie.com`. The founder plays three people: the tech on the iPhone with their main address, the office on the computer with the `+office` address, and the homeowner in a private window on the computer with any third address of their own.
 
@@ -3776,7 +3776,9 @@ On the computer, open `https://demo.trybrownie.com/sim`, unlock it, press "New b
 
 An Android check with the same steps is welcome if the borrowed phone is at hand. It is required in plan 2.
 
-- [ ] **Step 11: Read the log time from the database**
+**Changed on 2026-12-06.** The first attempt at this check, on 2026-12-05, stopped at step 1: the phone was signed in with an address that is not the tech's, and the blank tag gave no hint. The founder asked for a way to run the demo without swapping addresses, which became the [demo sign-in plan](2026-12-06-demo-sign-in.md). This check was then run on 2026-12-06 on the version with demo sign-in, `456f17ba-6fee-4297-9e63-526b33b5b7ac`. Its parts 1 to 8 were done, though not every result was reported back. Part 9, the timed visit, was not: it moves to the rehearsal in plan 2, after the visit log becomes one screen. Step 12 recorded only the pages a stranger can open, because the recording started after the founder had finished. The rest is taken at the same rehearsal. What was and was not seen is in `docs/measurements.md`.
+
+- [x] **Step 11: Read the log time from the database**
 
 ```bash
 npx wrangler d1 execute DB --env demo --remote --command "SELECT (created_at - tap_started_at) / 1000.0 AS seconds FROM logs WHERE type = 'visit' AND tap_started_at IS NOT NULL ORDER BY created_at DESC LIMIT 3"
@@ -3784,7 +3786,7 @@ npx wrangler d1 execute DB --env demo --remote --command "SELECT (created_at - t
 
 Expected: the newest row is the visit from step 10.9.
 
-- [ ] **Step 12: Measure processor time**
+- [x] **Step 12: Measure processor time**
 
 ```bash
 npx wrangler tail --env demo --format json
@@ -3792,7 +3794,7 @@ npx wrangler tail --env demo --format json
 
 While it runs, repeat steps 10.2 to 10.7 once from the computer with a new blank tag, then open the owner's system page, `/home` and `/provider` three more times each. Record `cpuTime` for each route in the table below. Stop the tail with Ctrl+C.
 
-- [ ] **Step 13: Record the results**
+- [x] **Step 13: Record the results**
 
 Add this section to the end of `docs/measurements.md`, filling every value from steps 10 to 12:
 
@@ -3837,7 +3839,7 @@ Add this section to the end of `docs/measurements.md`, filling every value from 
 | `POST /s/:thingId/request` | | | |
 ```
 
-- [ ] **Step 14: Update the README**
+- [x] **Step 14: Update the README**
 
 In `README.md`, replace:
 
@@ -3877,7 +3879,7 @@ with:
 - A provider's logo is a file in `public/brand/`, named in the provider's `logo` column.
 ```
 
-- [ ] **Step 15: Record the homeowner side in the roadmap**
+- [x] **Step 15: Record the homeowner side in the roadmap**
 
 In `docs/superpowers/plans/2026-11-26-stage-0-roadmap.md`, add this section directly below the "Phase 3a status" section, with the date filled in:
 
@@ -3892,7 +3894,7 @@ Moved on, not done here: stopping a stranger from blocking someone's sign-in goe
 
 Then add any new note the phone check raised, under a heading "Notes carried into the demo's plan 2".
 
-- [ ] **Step 16: Commit**
+- [x] **Step 16: Commit**
 
 ```bash
 git add README.md docs/measurements.md docs/superpowers/plans/2026-11-26-stage-0-roadmap.md
