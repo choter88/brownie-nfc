@@ -14,7 +14,7 @@
 |---|---|
 | Spec section 18 | Approved by the founder on 2026-12-05 |
 | This plan | Approved by the founder on 2026-12-06 |
-| The work | Built and on the demo since 2026-12-06. Not yet merged into `main` |
+| The work | Built, on the demo, and merged into `main` on 2026-12-06 |
 
 ## For the founder: what this plan does
 

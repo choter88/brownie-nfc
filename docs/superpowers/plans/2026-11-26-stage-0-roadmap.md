@@ -69,13 +69,13 @@ The meeting with Air Concepts changed the order after Phase 3a. See the [Air Con
 
 ## Phase 3b status
 
-Done on 2026-12-06, as plan 1 of the Air Concepts demo. The merge into `main` follows this note, with the founder's yes. The demo runs at https://demo.trybrownie.com and sends email from mail.trybrownie.com. On it a tech handed a new install to a homeowner by email, the homeowner claimed the home and asked for service, the request reached the office, and a stranger saw only the public card. Results are in [docs/measurements.md](../../measurements.md).
+Done on 2026-12-06 and merged into `main` the same day, as plan 1 of the Air Concepts demo. The demo runs at https://demo.trybrownie.com and sends email from mail.trybrownie.com. On it a tech handed a new install to a homeowner by email, the homeowner claimed the home and asked for service, the request reached the office, and a stranger saw only the public card. Results are in [docs/measurements.md](../../measurements.md).
 
 Not done in the phone check, and where it goes: the timed visit, dictation, the phone's offer to fill in the emailed code, and processor time on the signed-in pages are taken at the rehearsal in plan 2. The Android check is part of plan 2.
 
 Moved on, not done here: stopping a stranger from blocking someone's sign-in goes to pilot readiness. The demo data script, the phone checklist, look and feel, demo stickers, weak signal and the label reader are plan 2 of the demo.
 
-Built between plan 1 and plan 2, in [its own short plan](2026-12-06-demo-sign-in.md): demo sign-in. One press makes a device the Tech, the Homeowner or the Office, a phone is unlocked by a one-time code, and every signed-in page says who is signed in. It exists only on this computer and on the demo.
+Built between plan 1 and plan 2, in [its own short plan](2026-12-06-demo-sign-in.md): demo sign-in. One press makes a device the Tech, the Homeowner or the Office, a phone is unlocked by a one-time code, and every signed-in page says who is signed in. It exists only on this computer and on the demo. Merged into `main` on 2026-12-06.
 
 ## Notes carried into the demo's plan 2
 
