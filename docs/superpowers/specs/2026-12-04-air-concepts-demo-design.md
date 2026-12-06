@@ -3,6 +3,7 @@
 - Date: 2026-12-04
 - Status: Approved by the founder on 2026-12-04, with all 12 recommendations in section 15 accepted as written. Nothing here is built yet.
 - Amended: 2026-12-05, section 17 added (the "Where this goes" sheet), approved by the founder the same day.
+- Amended: 2026-12-05, section 18 added (one phone, one laptop, and demo sign-in), approved by the founder the same day. It changes sections 1, 2, 4, 9, 11 and 14 as its last table says.
 - Builds on: [install handoff MVP spec](2026-11-28-install-handoff-mvp-design.md), [Stage 0 demo design](2026-11-26-stage-0-demo-design.md), [roadmap](../plans/2026-11-26-stage-0-roadmap.md)
 - Sources: the founder's request of 2026-12-04 and four answers given the same day: the meeting is 1 to 2 weeks out, no NFC hardware is in hand, the label reader is wanted and built last, and the domain in hand is trybrownie.com
 - Audience: the founder. A step-by-step plan follows this spec, and you approve it before any code is written.
@@ -11,7 +12,7 @@
 
 One in-person meeting with Air Concepts Air Conditioning and Heating: the operations manager and the majority owner. They judge two things: does this look trustworthy, and does it save their techs time.
 
-The demo runs on two real phones tapping physical tags. It must have no dead ends, no errors and no screen that looks unfinished.
+The demo runs on two real phones tapping physical tags. It must have no dead ends, no errors and no screen that looks unfinished. Section 18 changes this to one phone and a laptop.
 
 ## 2. What they will see
 
@@ -257,3 +258,51 @@ Approved by the founder on 2026-12-05. It answers one wish: to show the range of
 | About 20 more homes in the demo data, without photos, so the office list looks like a real book of business | Three homes (section 9) |
 | The office page shown on a laptop, as a third device | Two phones, with the office page as an optional beat (section 2) |
 | Weatherproof label sheets for the QR labels, about $15 | Plain paper, $0 (section 14) |
+
+## 18. Added on 2026-12-05: one phone, one laptop, and demo sign-in
+
+Approved by the founder on 2026-12-05. During the phone check the phone was signed in with an address that was not the tech's, and the page gave no hint. The founder's words: "we need a fool-proof, simple way to demonstrate during the demo. i don't want to get hung up on swapping accounts", and "assume i'll only have my phone and my laptop at the demo".
+
+**The rule:** nothing is typed to sign in during the meeting, and no address has to be remembered.
+
+**The meeting on two devices:**
+
+| Step | Device | Signed in as | What happens |
+|---|---|---|---|
+| Beat 1 | Phone | Tech | Tap the blank sticker and set it up |
+| Beat 2 | Phone | Tech | Tap the furnace sticker and log a visit |
+| Switch | Phone | | Open the Demo controls tab and press Homeowner |
+| Beat 3 | Phone | Homeowner | Tap the same furnace sticker. The card shows the history, with the visit just logged. Press Request service |
+| Beat 4 | Laptop | Office | The request email arrives, and the office page shows the due list |
+
+Optional: the owner taps the sticker with their own phone. With no account they see the public card.
+
+**What gets built:**
+
+- **Demo sign-in.** An admin page beside the simulator lists three people by role: Tech, Office and Homeowner. They are the three people the demo data creates (section 9), and no one else can be chosen. One press signs that browser in as that person. No address, no code and no email.
+- **Demo controls on the phone.** The laptop's admin page shows a QR code. Scanning it once unlocks a small page on the phone with two large buttons, Tech and Homeowner. After a press, the page says in large type which role the phone has. The QR code works once and expires in five minutes.
+- **No device signs another out.** Demo sign-in adds a session and leaves the others alone. Ordinary email sign-in keeps its rule of one device per person.
+- **The role shows on every signed-in page,** in small print, such as "Tech, Air Concepts".
+- **The dead end is fixed, in the real product too.** A signed-in person who is not a shop member and taps a blank tag is told who they are signed in as and that only a shop member can set up a tag. A link lets them sign in as someone else and returns them to the tag.
+- **An unlocked device stays unlocked for seven days,** not 12 hours as today, so the night-before setup covers the meeting.
+
+**What stays real:** email sign-in is unchanged for everyone else. If the owner's own email is typed during setup, they get the real invite, and the real code if they claim.
+
+**Safety:**
+
+- **Local and demo only,** like the simulator. A production site answers "not found", and a test proves it.
+- **Behind the admin token.** Whoever holds it can act as the three demo people and no one else. That is one more reason the token is replaced the night before.
+- **Seven days unlocked is a deliberate loosening,** on the demo site only.
+- **No database change.** No tag link, key or saved record is affected.
+
+**The night-before checklist gains, in this order:** replace the admin token, unlock the laptop, scan the phone, then press each role once and read the role line. Replacing the token locks every device again, so it comes first.
+
+**Where this changes the spec above:**
+
+| Section | It said | Now |
+|---|---|---|
+| 1 and 2 | Two real phones, with beat 3 on the second | One phone and a laptop, as in the table above |
+| 4 | Look and feel is the first step of plan 2 | Demo sign-in is built first, with the reset command's three people, because the buttons point at them. About half a day, added to the total. Plan 2 sets the rest of the order |
+| 9 | You sign each person in by email | The same three people, signed in by a button. Their record numbers are fixed, so devices stay signed in across a reset |
+| 11 and 14 | An Android phone at the rehearsal and at the meeting | Borrowed for one 20-minute check before the meeting, and not a demo device. Without that check, only the owner's own tap is at risk |
+| 15, decision 7 | The homeowner phone is signed in before the meeting | The one phone switches to Homeowner with one press |
