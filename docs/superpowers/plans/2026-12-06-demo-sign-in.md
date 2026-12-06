@@ -14,6 +14,7 @@
 |---|---|
 | Spec section 18 | Approved by the founder on 2026-12-05 |
 | This plan | Approved by the founder on 2026-12-06 |
+| The work | Built and on the demo since 2026-12-06. Not yet merged into `main` |
 
 ## For the founder: what this plan does
 
@@ -1107,14 +1108,14 @@ Run from the main conversation. Each outward step waits for the founder's yes at
 **Files:**
 - Modify: `README.md`
 
-- [ ] **Step 1: Final checks on the branch**
+- [x] **Step 1: Final checks on the branch**
 
 Run: `npm test && npm run typecheck`
 Expected: 333 tests pass in 30 files. The type check prints nothing.
 
 Run the final review of the whole branch on Fable, with security first: the production guard on every new route, the admin unlock, the one-time code, the sign-out redirect, and the text written into the footer. Fix what it finds before going on.
 
-- [ ] **Step 2: Deploy, with the founder's yes**
+- [x] **Step 2: Deploy, with the founder's yes**
 
 Ask: "Deploy demo sign-in to the demo site?" On yes, run:
 
@@ -1124,7 +1125,7 @@ npm run deploy:demo
 
 Expected: a line starting "Deployed tap-demo", and a version id. Note the id here.
 
-- [ ] **Step 3: Check the live site as a stranger**
+- [x] **Step 3: Check the live site as a stranger**
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" https://demo.trybrownie.com/sim/roles
@@ -1135,7 +1136,7 @@ curl -s https://demo.trybrownie.com/ | grep -c '<footer class="who"></footer>'
 
 Expected: `200`, `1`, `410`, `1`. A stranger sees the unlock form and nothing else, a made-up code is refused, and the footer is empty for someone who is not signed in.
 
-- [ ] **Step 4: The founder's check, about five minutes**
+- [x] **Step 4: The founder's check, about five minutes**
 
 Give the founder these steps and wait for the answers.
 
@@ -1149,7 +1150,7 @@ Give the founder these steps and wait for the answers.
 
 Wanted back: did each step show what it should, and anything that looked wrong.
 
-- [ ] **Step 5: Describe Demo controls in the README**
+- [x] **Step 5: Describe Demo controls in the README**
 
 In `README.md`, in the section "The deployed demo", directly after the line that starts `- Photos are stored in the R2 bucket`, add:
 
@@ -1157,7 +1158,7 @@ In `README.md`, in the section "The deployed demo", directly after the line that
 - Demo controls: add `/sim/roles` to the address. One press signs this device in as the Tech, the Homeowner or the Office, and no other device is signed out. "Show a code for a phone" unlocks a second device by QR code. Like the simulator, this exists only on this computer and on the demo.
 ```
 
-- [ ] **Step 6: Record the result in this plan and commit**
+- [x] **Step 6: Record the result in this plan and commit**
 
 Under this task, add a short "Done on the demo" note: the date, the deployed version id, and what the founder's check found. Change the status table at the top to "Built and on the demo". Then:
 
@@ -1165,6 +1166,22 @@ Under this task, add a short "Done on the demo" note: the date, the deployed ver
 git add README.md docs/superpowers/plans/2026-12-06-demo-sign-in.md
 git commit -m "Record demo sign-in on the demo, and describe Demo controls in the README"
 ```
+
+**Done on the demo (2026-12-06).**
+
+- Deployed with the founder's yes from commit `5ffd4f9`. Version id `456f17ba-6fee-4297-9e63-526b33b5b7ac`. The version before it, to roll back to, is `814e007f-d136-4070-b259-f2824e4f27fb`.
+- The live checks in step 3 gave `200`, `1`, `410`, `1`. Pressing a role or making a code without the unlock answers 403, and so does a press from another site.
+- The founder ran the check in step 4 on the laptop and the iPhone the same day. Every step showed what it should.
+- The suite at the deployed commit: 336 tests in 30 files, and a clean type check.
+
+**What the final review found (Fable, 2026-12-06).** Nothing Critical. It judged the branch ready for the demo, and ready to merge after two small fixes, both made:
+
+- The spec said that replacing the admin token "locks every device again". It locks Demo controls and kills unused codes, but it does not end a session a demo button already made. The spec line is corrected, the README says so, and the night-before checklist gains a sign-out step (see the notes under Finishing). Commit `4382735`.
+- No test proved that writing the small print into a page keeps the security headers and the sign-in cookie. Two tests now do, one of them with a shop name that tries to break out of the footer. Commit `5ffd4f9`.
+
+**Hardening fix made without asking, under the founder's standing rule.** Making a new device code now cancels every earlier one, so at most one is alive. Before, an earlier code stayed usable until its five minutes ran out. One clause removed in `src/demo/controls.tsx`, with a test. Commit `5ffd4f9`.
+
+**Left as they are, with the review's agreement.** The small print appears only on pages that look up who is signed in, so "Page not found", the error page and the simulator's own pages show none. The phone gets the whole Demo controls page, not only two buttons; the look and feel pass decides what the phone shows. The admin unlock is the same value on every device, so one device cannot be locked alone; replacing the token locks them all. The code's link appears in the request log, where it is useless after one use or five minutes.
 
 ## Finishing
 
