@@ -64,15 +64,35 @@ describe("the setup page, by who is looking (spec section 7, rows 2 to 4)", () =
     expect(page).not.toContain("Confirm setup");
   });
 
-  it("shows a signed-in person who is not a tech only that it is not set up", async () => {
+  it("tells a signed-in person who is not a shop member who they are, and offers another sign-in", async () => {
     const person = await addPerson();
     const browser = await signedInAs(person.id);
     const uid = await addBlankTag();
     await tap(browser, uid);
     const page = await (await browser.get(`/setup/${uid}`)).text();
     expect(page).toContain("This tag is not set up yet.");
-    expect(page).not.toContain("Sign in");
+    expect(page).toContain(`You are signed in as ${person.email}.`);
+    expect(page).toContain("Only a member of a service company can set up a tag.");
+    expect(page).toContain(`name="next" value="/setup/${uid}"`);
+    expect(page).toContain("Sign in as someone else");
     expect(page).not.toContain("Confirm setup");
+  });
+
+  it("signs that person out and sends them to sign in, on the way back to the tag", async () => {
+    const person = await addPerson();
+    const browser = await signedInAs(person.id);
+    const uid = await addBlankTag();
+    const out = await browser.post("/signout", { next: `/setup/${uid}` });
+    expect(out.status).toBe(303);
+    expect(out.headers.get("location")).toBe(`/signin?next=%2Fsetup%2F${uid}`);
+    expect(browser.cookies.has("sid")).toBe(false);
+  });
+
+  it("does not offer another sign-in to a tech who only needs a fresh tap", async () => {
+    const { browser, uid } = await techAtBlankTag({ tapped: false });
+    const page = await (await browser.get(`/setup/${uid}`)).text();
+    expect(page).toContain("Tap the tag again to start.");
+    expect(page).not.toContain("Sign in as someone else");
   });
 
   it("tells a tech without a tap pass that setup needs a tap", async () => {

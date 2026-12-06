@@ -103,6 +103,7 @@ signinRoutes.get("/signin", async (c) => {
         </a>
       </p>
       <form method="post" action="/signout">
+        <input type="hidden" name="next" value={next} />
         <button type="submit">Sign out</button>
       </form>
     </Layout>,
@@ -199,6 +200,8 @@ signinRoutes.post("/signin/name", async (c) => {
 });
 
 signinRoutes.post("/signout", async (c) => {
+  const next = safeNext((await c.req.parseBody()).next);
   await endSession(c);
-  return c.redirect("/", 303);
+  // Signing out from a page leads to sign-in for that same page, so a wrong address is one step to put right.
+  return c.redirect(next === "/" ? "/" : signInLink(next), 303);
 });

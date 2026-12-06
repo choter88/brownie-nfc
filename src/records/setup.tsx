@@ -57,17 +57,27 @@ function placeName(place: RecentPlace, timeZone: string): string {
 }
 
 function NotSetUp(props: { uid: string; access: Access; me: SignedIn | null }) {
+  const here = `/setup/${props.uid}`;
+  // Signed in, but not as a member of any service company. Without this the page is a dead end.
+  const outsider = props.access.view === "not_set_up" ? props.me : null;
   return (
     <Layout title="Tag not set up yet">
       <h1>This tag is not set up yet.</h1>
       {props.access.view === "setup_needs_tap" ? <p>Setting it up needs a fresh tap. Tap the tag again to start.</p> : null}
       {props.me ? null : (
         <p>
-          <a class="button" href={signInLink(`/setup/${props.uid}`)}>
+          <a class="button" href={signInLink(here)}>
             Sign in
           </a>
         </p>
       )}
+      {outsider ? <p>You are signed in as {outsider.email}. Only a member of a service company can set up a tag.</p> : null}
+      {outsider ? (
+        <form method="post" action="/signout">
+          <input type="hidden" name="next" value={here} />
+          <button type="submit">Sign in as someone else</button>
+        </form>
+      ) : null}
     </Layout>
   );
 }

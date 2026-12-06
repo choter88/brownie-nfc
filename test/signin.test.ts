@@ -170,6 +170,19 @@ describe("sign-in pages (spec section 8.1)", () => {
     expect(await (await browser.get("/signin")).text()).toContain("Send code");
   });
 
+  it("returns to sign-in for the same page when signing out from a page, and ignores an outside address", async () => {
+    const person = await addPerson();
+    const browser = await signedInAs(person.id);
+    const page = await (await browser.get("/signin?next=%2Fhome")).text();
+    expect(page).toContain('name="next" value="/home"');
+    const out = await browser.post("/signout", { next: "/home" });
+    expect(out.headers.get("location")).toBe("/signin?next=%2Fhome");
+
+    const again = await signedInAs(person.id);
+    const outside = await again.post("/signout", { next: "//evil.example" });
+    expect(outside.headers.get("location")).toBe("/");
+  });
+
   it("asks a signed-out visitor to sign in before naming themselves", async () => {
     const res = await new Browser().get("/signin/name?next=%2Fx");
     expect(res.headers.get("location")).toBe("/signin?next=%2Fx");
